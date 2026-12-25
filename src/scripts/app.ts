@@ -377,7 +377,33 @@ void gitlog();
       removeEventListener("keydown", onKey);
     };
     let ctl: { enter(): void; skip(): void } | null = null;
-    const enter = () => { ov.classList.add("zoom"); if (ctl) ctl.enter(); else close(); };
+    // handshake SSH singkat sebelum zoom (randomart = algoritma "drunken bishop" OpenSSH, dari byte acak)
+    let entering = false;
+    const randomart = () => {
+      const W = 17, H = 9, g = new Array(W * H).fill(0); let x = 8, y = 4;
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      for (const b of bytes) for (let k = 0; k < 4; k++) { const m = (b >> (k * 2)) & 3; x = Math.max(0, Math.min(W - 1, x + (m & 1 ? 1 : -1))); y = Math.max(0, Math.min(H - 1, y + (m & 2 ? 1 : -1))); g[y * W + x]++; }
+      const C = " .o+=*BOX@%&#/^"; const rows = [];
+      for (let r = 0; r < H; r++) { let line = "|"; for (let c = 0; c < W; c++) line += r === 4 && c === 8 ? "S" : r === y && c === x ? "E" : C[Math.min(g[r * W + c], C.length - 1)]; rows.push(line + "|"); }
+      const fp = btoa(String.fromCharCode(...bytes)).replace(/=+$/, "").slice(0, 43);
+      return { fp, art: ["+--[ED25519 256]--+", ...rows, "+----[SHA256]-----+"] };
+    };
+    const enter = () => {
+      if (entering) return; entering = true;
+      const box = document.createElement("pre"); box.className = "intro-ssh"; box.setAttribute("aria-hidden", "true"); ov.appendChild(box);
+      ov.classList.add("ssh");
+      const { fp, art } = randomart();
+      const lines = [`$ ssh ${D.profile.handle}@lab`, `ED25519 key fingerprint is SHA256:${fp}`, ...art, "Authenticated using \"publickey\".", "__GRANTED__"];
+      let i = 0;
+      const tick = () => {
+        if (i < lines.length) {
+          const l = lines[i++]!;
+          box.insertAdjacentHTML("beforeend", l === "__GRANTED__" ? `<b class="granted">ACCESS GRANTED</b>` : `${esc(l)}\n`);
+          setTimeout(tick, i <= 2 ? 160 : l === "__GRANTED__" ? 0 : 45);
+        } else setTimeout(() => { ov.classList.add("zoom"); box.classList.add("fade"); if (ctl) ctl.enter(); else close(); }, 520);
+      };
+      tick();
+    };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") (ctl ? ctl.skip() : close()); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); } };
     addEventListener("keydown", onKey);
     $("#intro-enter")?.addEventListener("click", enter);
@@ -422,8 +448,8 @@ function openCv() {
     dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   }
-  document.querySelector("#intro-btn")?.addEventListener("click", () => {
+  // klik logo = putar ulang intro
+  document.querySelector<HTMLAnchorElement>("a.brand[data-replay]")?.addEventListener("click", () => {
     try { sessionStorage.removeItem("pf:intro"); } catch { /* */ }
-    location.href = D.home;
   });
 })();

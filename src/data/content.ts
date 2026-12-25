@@ -13,7 +13,7 @@ import type { Profile, Project, Cert, Skill, TimelineItem, Localized } from "./t
 
 export const profile: Profile = {
   handle: "putu",                        // dipakai di prompt: putu@lab:~$
-  name: "Putu",                          // TODO: ganti dengan nama lengkap
+  name: "Aditya Warman",                 // nama tampilan (CV: I Putu Aditya Warman)
   role: "Data Engineer · SysAdmin · Blue Team",
   location: "Jakarta, Indonesia",        // dari CV
   tagline: {
@@ -23,7 +23,7 @@ export const profile: Profile = {
     ru: "Я строю дата-пайплайны, которые работают сами, лаборатории, которые пересобираются с нуля, и детектирование атак, которое можно измерить.",
   },
   status: { en: "open to work", id: "terbuka untuk kerja", de: "offen für Angebote", ru: "открыт к предложениям" },
-  email: "you@example.com",              // TODO
+  email: "putuaditya032@gmail.com",
   photo: "/me.jpg",                            // TODO: foto Anda di public/me.jpg lalu isi "/me.jpg". Kosong = avatar siluet sementara.
   cv: "/cv.pdf",                        // versi web: nomor HP disensor. Halaman pop-up: public/cv/cv-1.jpg, cv-2.jpg
   githubUser: "anosvoldigoad115",        // TODO: cek. Dipakai untuk feed commit live. Kosongkan "" untuk mematikan.

@@ -6,7 +6,7 @@ import {
   Scene, PerspectiveCamera, WebGLRenderer, Color, Fog, Group, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, MeshPhysicalMaterial, RepeatWrapping, BoxGeometry, PlaneGeometry, CylinderGeometry, SphereGeometry,
   GridHelper, AmbientLight, PointLight, SpotLight, CanvasTexture, Vector3, Vector2, SRGBColorSpace,
-  LatheGeometry, CapsuleGeometry, Points, PointsMaterial, BufferGeometry, BufferAttribute,
+  LatheGeometry, CapsuleGeometry, TubeGeometry, CatmullRomCurve3, TorusGeometry, Points, PointsMaterial, BufferGeometry, BufferAttribute,
   AdditiveBlending, PCFSoftShadowMap, ACESFilmicToneMapping, Sprite, SpriteMaterial,
 } from "three";
 
@@ -35,17 +35,7 @@ const FEEDS: { title: string; lines: string[] }[] = [
     "DROP  all  --  10.0.20.41  0.0.0.0/0",
     "root@soc-lab:~# ",
   ] },
-  { title: "putu@lab: ~", lines: [
-    "putu@lab:~$ nmap -sV -T4 10.0.20.0/24 --open",
-    "Nmap scan report for lab-web-01 (10.0.20.10)",
-    "PORT     STATE SERVICE  VERSION",
-    "22/tcp   open  ssh      OpenSSH 9.6p1 Ubuntu",
-    "443/tcp  open  https    nginx 1.24.0",
-    "1514/tcp open  wazuh    Wazuh agent comm",
-    "Nmap done: 256 IP addresses (6 hosts up)",
-    "putu@lab:~$ ssh -i ~/.ssh/lab_ed25519 gw.lab",
-    "putu@gw:~$ ",
-  ] },
+  { title: "putu@lab: ~/trace", lines: [] }, // diisi visitorLines() saat runtime
   { title: "putu@lab: ~/harga-pangan", lines: [
     "putu@lab:~/harga-pangan$ dbt build -s +fct_harga",
     "04:00:12  1 of 6 OK created view stg_prices [1.3s]",
@@ -58,6 +48,27 @@ const FEEDS: { title: string; lines: string[] }[] = [
     "putu@lab:~/harga-pangan$ ",
   ] },
 ];
+
+// data browser pengunjung sendiri, dibaca lokal; tidak ada yang dikirim ke mana pun
+function visitorLines(): string[] {
+  const ua = navigator.userAgent, p2 = (n: number) => String(n).padStart(2, "0"), d = new Date();
+  const os = /Windows/.test(ua) ? "Windows" : /Android/.test(ua) ? "Android" : /iPhone|iPad/.test(ua) ? "iOS" : /Mac OS/.test(ua) ? "macOS" : /Linux/.test(ua) ? "Linux" : "unknown";
+  const br = (ua.match(/(Edg|OPR|Firefox|Chrome|Version)\/(\d+)/) || []) as string[];
+  const bname = ({ Edg: "Edge", OPR: "Opera", Firefox: "Firefox", Chrome: "Chrome", Version: "Safari" } as Record<string, string>)[br[1] ?? ""] ?? "browser";
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "?";
+  const off = -d.getTimezoneOffset() / 60;
+  return [
+    "putu@lab:~$ ./trace --visitor",
+    `[+] new connection  ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`,
+    `os ........ ${os}`,
+    `browser ... ${bname} ${br[2] ?? ""}`.trimEnd(),
+    `screen .... ${window.screen.width}x${window.screen.height} @${devicePixelRatio}x`,
+    `timezone .. ${tz} (UTC${off >= 0 ? "+" : ""}${off})`,
+    `cpu ....... ${navigator.hardwareConcurrency || "?"} cores · ${navigator.language}`,
+    "[i] read locally. nothing leaves your browser.",
+    "putu@lab:~$ ",
+  ];
+}
 
 function screen({ title, lines }: { title: string; lines: string[] }, accent: string) {
   const c = document.createElement("canvas");
@@ -78,7 +89,7 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
       const pm = t.match(/^(\S+@\S+?:[^$#]*[$#])(.*)$/);
       const y = 58 + i * 30;
       if (pm) { g.fillStyle = "#4ee06e"; g.fillText(pm[1]!, 14, y); const w = g.measureText(pm[1]!).width; g.fillStyle = "#f4f4f4"; g.fillText(pm[2]!, 14 + w, y); }
-      else { g.fillStyle = /DROP|level":1[0-9]|ERROR=[1-9]/.test(t) ? "#ff5a5f" : /PASS|OK created| open /.test(t) ? "#b9f5c4" : "#c8c8c8"; g.fillText(t, 14, y); }
+      else { g.fillStyle = /DROP|level":1[0-9]|ERROR=[1-9]/.test(t) ? "#ff5a5f" : /PASS|OK created| open |^\[\+\]/.test(t) ? "#b9f5c4" : /^\[i\]/.test(t) ? "#ff8a8f" : "#c8c8c8"; g.fillText(t, 14, y); }
     }
     if (shown >= lines.length - 1 && Math.floor(performance.now() / 500) % 2) { const last = lines[lines.length - 1]!; g.fillStyle = "#f4f4f4"; g.fillRect(14 + g.measureText(last).width, 58 + (lines.length - 1) * 30 - 17, 11, 21); }
     tex.needsUpdate = true;
@@ -86,11 +97,11 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
   draw();
   return {
     tex,
-    step() {
-      if (shown >= lines.length - 1) { draw(); if (++wait < 60) return; wait = 0; shown = 0; chars = 0; }
+    step(): boolean {
+      if (shown >= lines.length - 1) { draw(); if (++wait < 60) return false; wait = 0; shown = 0; chars = 0; }
       chars += 3;
       if (chars >= (lines[shown]?.length ?? 0)) { shown++; chars = 0; }
-      draw();
+      draw(); return true;
     },
   };
 }
@@ -112,15 +123,17 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const CH = "0123456789abcdef{}[]<>/\\|=+-*#$%&@!?;:ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const sizeRain = () => { rain.width = innerWidth; rain.height = innerHeight; drops = Array.from({ length: Math.ceil(innerWidth / FS) }, () => Math.random() * (innerHeight / FS) * 1.2 - 10); rg.fillStyle = "#040405"; rg.fillRect(0, 0, rain.width, rain.height); };
   sizeRain(); addEventListener("resize", sizeRain);
+  let cutY = innerHeight;
   const stepRain = () => {
-    rg.fillStyle = "rgba(4,4,5,0.12)"; rg.fillRect(0, 0, rain.width, rain.height);
+    rg.fillStyle = "rgba(4,4,5,0.09)"; rg.fillRect(0, 0, rain.width, rain.height);
     rg.font = `${FS}px 'JetBrains Mono', monospace`;
     drops.forEach((d, i) => {
       const ch = CH[(Math.random() * CH.length) | 0]!, x = i * FS, y = d * FS;
       rg.fillStyle = "#4a3a3b"; rg.fillText(ch, x, y - FS);
-      rg.fillStyle = Math.random() < 0.08 ? "#ffd7d9" : accent; rg.fillText(ch, x, y);
-      drops[i] = y > rain.height && Math.random() > 0.975 ? 0 : d + 1;
+      rg.fillStyle = Math.random() < 0.12 ? "#ffe3e4" : accent; rg.fillText(ch, x, y);
+      drops[i] = y > cutY && Math.random() > 0.95 ? 0 : d + 1;
     });
+    rg.fillStyle = "#040405"; rg.fillRect(0, cutY, rain.width, rain.height - cutY);
   };
   scene.fog = new Fog(0x040405, 5, 14);
   const camera = new PerspectiveCamera(mobile ? 74 : 50, 1, 0.05, 50);
@@ -131,10 +144,17 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   // lantai grid
   const grid = new GridHelper(24, 48, new Color(accent), 0x1a1414);
   const gm = grid.material as unknown as { transparent: boolean; opacity: number };
-  gm.transparent = true; gm.opacity = 0.35;
+  gm.transparent = true; gm.opacity = 0.0; grid.visible = false;
   grid.position.y = 0.001;
   scene.add(grid);
-  const floor = new Mesh(new PlaneGeometry(30, 30), new MeshStandardMaterial({ color: 0x08080a, roughness: 0.35, metalness: 0.6 }));
+  // lantai ruang server: ubin raised-floor 60 cm, tepi bevel, panel berlubang (perforated)
+  const tc = document.createElement("canvas"); tc.width = tc.height = 256; const tg = tc.getContext("2d")!;
+  tg.fillStyle = "#1c1d21"; tg.fillRect(0, 0, 256, 256);
+  tg.fillStyle = "#050506"; tg.fillRect(0, 0, 256, 4); tg.fillRect(0, 0, 4, 256);
+  tg.fillStyle = "#2c2d33"; tg.fillRect(4, 4, 248, 3); tg.fillRect(4, 4, 3, 248);
+  tg.fillStyle = "#0a0a0c"; for (let y = 40; y < 220; y += 12) for (let x = 40; x < 220; x += 12) { tg.beginPath(); tg.arc(x, y, 3, 0, 7); tg.fill(); }
+  const tileTex = new CanvasTexture(tc); tileTex.colorSpace = SRGBColorSpace; tileTex.wrapS = tileTex.wrapT = RepeatWrapping; tileTex.repeat.set(50, 50); tileTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const floor = new Mesh(new PlaneGeometry(30, 30), new MeshStandardMaterial({ map: tileTex, color: 0xd0d0d8, roughness: 0.5, metalness: 0.35 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
   const dark = new MeshStandardMaterial({ color: 0x111113, roughness: 0.9, metalness: 0.1 });
@@ -142,13 +162,14 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const desk = new Mesh(new BoxGeometry(3.3, 0.06, 1.1), dark);
   desk.position.set(0, 0.76, -0.35); desk.receiveShadow = true; desk.castShadow = true; scene.add(desk);
   // keyboard + mouse dengan sedikit cahaya tombol
-  const kb = new Mesh(new BoxGeometry(0.62, 0.022, 0.2), new MeshStandardMaterial({ color: 0x0e0e10, roughness: 0.6, emissive: new Color(accent), emissiveIntensity: 0.08 }));
+  const kbMat = new MeshStandardMaterial({ color: 0x0e0e10, roughness: 0.6, emissive: new Color(accent), emissiveIntensity: 0.08 });
+  const kb = new Mesh(new BoxGeometry(0.62, 0.022, 0.2), kbMat);
   kb.position.set(0, 0.8, 0.03); kb.castShadow = true; scene.add(kb);
   const mouse = new Mesh(new CapsuleGeometry(0.03, 0.05, 4, 10), dark); mouse.rotation.x = Math.PI / 2; mouse.scale.y = 0.6; mouse.position.set(0.45, 0.8, 0.02); scene.add(mouse);
   for (const x of [-1.58, 1.58]) { const leg = new Mesh(new BoxGeometry(0.06, 0.76, 1.0), dark); leg.position.set(x, 0.38, -0.35); scene.add(leg); }
 
   // tiga monitor melengkung
-  const screens = FEEDS.map((f) => screen(f, accent));
+  const screens = FEEDS.map((f) => screen(f.lines.length ? f : { ...f, lines: visitorLines() }, accent));
   const aniso = renderer.capabilities.getMaxAnisotropy(); screens.forEach((sc) => { sc.tex.anisotropy = aniso; });
   const haloTex = glowTex("190,215,255");
   const mons = new Group();
@@ -158,14 +179,18 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     const frame = new Mesh(new BoxGeometry(W + 0.05, H + 0.05, 0.035), dark);
     const glass = new Mesh(new PlaneGeometry(W, H), new MeshBasicMaterial({ map: s.tex, toneMapped: false }));
     glass.position.z = 0.022;
-    const stand = new Mesh(new BoxGeometry(0.06, 0.16, 0.05), dark); stand.position.set(0, -H / 2 - 0.08, -0.03);
+    const stand = new Group();
+    const post = new Mesh(new BoxGeometry(0.05, 0.36, 0.03), dark); post.position.set(0, -0.31, -0.07); stand.add(post);
+    const neck = new Mesh(new BoxGeometry(0.11, 0.08, 0.03), dark); neck.position.set(0, -0.08, -0.045); stand.add(neck);
+    const base = new Mesh(new BoxGeometry(0.26, 0.012, 0.18), dark); base.position.set(0, -0.483, -0.04); stand.add(base);
+    stand.traverse((o) => { (o as Mesh).castShadow = true; });
     frame.castShadow = true;
     const halo = new Sprite(new SpriteMaterial({ map: haloTex, color: 0xbfd8ff, transparent: true, opacity: 0.32, blending: AdditiveBlending, depthWrite: false }));
     halo.scale.set(2.3, 1.4, 1); halo.position.z = -0.06;
     m.add(frame, glass, stand, halo);
     const a = angles[i]!;
     const half = W / 2 + 0.03, sx = Math.sign(-a);
-    m.position.set(a === 0 ? 0 : sx * (half + half * Math.cos(a)), 1.2, -0.62 + (a === 0 ? 0 : half * Math.sin(Math.abs(a))));
+    m.position.set(a === 0 ? 0 : sx * (half + half * Math.cos(a)), 1.28, -0.62 + (a === 0 ? 0 : half * Math.sin(Math.abs(a))));
     m.rotation.y = a;
     mons.add(m);
   });
@@ -207,6 +232,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     arms.push(upper, fore, cuff, hand);
   }
   const hands = arms.filter((_, k) => k % 4 === 3); const handY = hands.map((h) => h.position.y);
+  const armY = arms.map((a) => a.position.y);
   const seat = new Mesh(new BoxGeometry(0.62, 0.06, 0.6), dark); seat.position.y = 0.62;
   const back = new Mesh(new BoxGeometry(0.56, 0.62, 0.05), dark); back.position.set(0, 0.98, 0.3); back.rotation.x = 0.08;
   const post = new Mesh(new CylinderGeometry(0.03, 0.03, 0.55, 10), dark); post.position.y = 0.33;
@@ -216,6 +242,103 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   fig.traverse((o) => { (o as Mesh).castShadow = true; });
   fig.position.set(0, 0, 0.5); fig.scale.setScalar(0.7);
   scene.add(fig);
+
+  // dua rak server (kiri menghadap depan, kanan menghadap samping), LED berkedip
+  const leds: Mesh[] = [];
+  const ledCol = [0x3dff7a, 0x3dff7a, 0x3dff7a, 0xffb020, new Color(accent).getHex()];
+  const metal = new MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.5, metalness: 0.5 });
+  const unitMat = new MeshStandardMaterial({ color: 0x18181b, roughness: 0.4, metalness: 0.6 });
+  const makeRack = (x: number, z: number, rotY: number) => {
+    const rack = new Group();
+    const rb = new Mesh(new BoxGeometry(0.6, 1.9, 0.6), metal); rb.position.y = 0.95; rb.castShadow = true; rack.add(rb);
+    for (let u = 0; u < 9; u++) {
+      const unit = new Mesh(new BoxGeometry(0.54, 0.13, 0.01), unitMat); unit.position.set(0, 0.35 + u * 0.17, 0.301); rack.add(unit);
+      for (let k = 0; k < 4; k++) {
+        const led = new Mesh(new PlaneGeometry(0.016, 0.016), new MeshBasicMaterial({ color: ledCol[(u + k * 3 + (x > 0 ? 1 : 0)) % ledCol.length]!, toneMapped: false }));
+        led.position.set(0.17 + k * 0.03, 0.35 + u * 0.17, 0.307); rack.add(led); leds.push(led);
+      }
+    }
+    const gl = new PointLight(0x3dff7a, 0.35, 1.4, 2); gl.position.set(0.2, 1.1, 0.6); rack.add(gl);
+    rack.position.set(x, 0, z); rack.rotation.y = rotY; scene.add(rack); return rack;
+  };
+  makeRack(-2.3, -0.8, 0.3);            // kiri: menghadap depan (sedikit ke tengah)
+  makeRack(2.35, -0.35, -Math.PI / 2 + 0.25); // kanan: menghadap samping ke arah meja
+
+
+  // PC tower di lantai kanan meja: kaca samping menghadap kamera, kipas RGB + GPU terlihat
+  const tower = new Group();
+  const tb = new Mesh(new BoxGeometry(0.24, 0.5, 0.48), metal); tb.position.y = 0.25; tb.castShadow = true; tower.add(tb);
+  const inside = new Mesh(new PlaneGeometry(0.42, 0.44), new MeshStandardMaterial({ color: 0x050506, roughness: 0.8 })); inside.rotation.y = -Math.PI / 2; inside.position.set(-0.1, 0.26, 0); tower.add(inside);
+  const fanMat = new MeshBasicMaterial({ color: new Color(accent), toneMapped: false });
+  const fans: Mesh[] = [];
+  for (const z of [-0.12, 0.12]) { const ring = new Mesh(new TorusGeometry(0.055, 0.006, 8, 32), fanMat); ring.rotation.y = -Math.PI / 2; ring.position.set(-0.105, 0.36, z); tower.add(ring); fans.push(ring); }
+  const gpu = new Mesh(new BoxGeometry(0.03, 0.05, 0.3), new MeshStandardMaterial({ color: 0x1a1a1e, metalness: 0.6, roughness: 0.35 })); gpu.position.set(-0.09, 0.2, -0.02); tower.add(gpu);
+  const gpuLine = new Mesh(new PlaneGeometry(0.28, 0.006), fanMat); gpuLine.rotation.y = -Math.PI / 2; gpuLine.position.set(-0.106, 0.19, -0.02); tower.add(gpuLine);
+  const glassP = new Mesh(new PlaneGeometry(0.44, 0.46), new MeshStandardMaterial({ color: 0x223344, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.9 })); glassP.rotation.y = -Math.PI / 2; glassP.position.set(-0.121, 0.26, 0); tower.add(glassP);
+  const strip = new Mesh(new PlaneGeometry(0.01, 0.42), fanMat); strip.position.set(0.0, 0.26, 0.241); tower.add(strip);
+  const fan = new PointLight(new Color(accent), 1.1, 1.4, 2); fan.position.set(-0.3, 0.3, 0); tower.add(fan);
+  tower.rotation.y = Math.PI / 2 + 0.35; // sisi kaca menghadap kamera
+  tower.position.set(1.05, 0, -0.05); scene.add(tower);
+  // kabel dari PC naik ke meja (ke monitor)
+  for (let k = 0; k < 3; k++) { const c = new CatmullRomCurve3([[1.0, 0.45, -0.2 - k * 0.03], [0.95, 0.5, -0.65], [0.6 + k * 0.1, 0.6, -0.85], [0.3 - k * 0.3, 0.78, -0.82]].map(([a, b, cz]) => new Vector3(a, b, cz))); scene.add(new Mesh(new TubeGeometry(c, 40, 0.008, 6), metal)); }
+  // kotak UPS di bawah meja kiri, biar seimbang
+  const ups = new Mesh(new BoxGeometry(0.4, 0.22, 0.3), metal); ups.position.set(-0.95, 0.11, -0.5); scene.add(ups);
+  const upsLed = new Mesh(new PlaneGeometry(0.02, 0.02), new MeshBasicMaterial({ color: 0x3dff7a, toneMapped: false })); upsLed.position.set(-0.85, 0.16, -0.349); scene.add(upsLed); leds.push(upsLed);
+
+  // kabel: banyak, beberapa warna (hitam, biru LAN, kuning, merah), dari rak menyusur lantai ke PC/UPS
+  const cm = (c: number, e = 0) => new MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.25, emissive: c, emissiveIntensity: e });
+  const cols = [cm(0x26262c), cm(0x1e4fa8, 0.12), cm(0x26262c), cm(new Color(accent).getHex(), 0.18), cm(0xc9a227, 0.1), cm(0x26262c), cm(0x1e4fa8, 0.12), cm(0x3a3a42)];
+  const cable = (pts: number[][], mat: MeshStandardMaterial, r = 0.011) => {
+    const c = new CatmullRomCurve3(pts.map(([a, b, cz]) => new Vector3(a, b, cz)));
+    const m = new Mesh(new TubeGeometry(c, 56, r, 6), mat); m.receiveShadow = true; scene.add(m);
+  };
+  for (let k = 0; k < 8; k++) {
+    const o = (k - 3.5) * 0.028, h = 0.25 + k * 0.07;
+    cable([[-2.12, h, -0.6], [-2.0, 0.015, -0.32 + o], [-1.55, 0.015, -0.12 + o * 1.4], [-1.15, 0.015, -0.2 + o], [-1.0, 0.06 + k * 0.012, -0.4]], cols[k]!);
+    cable([[2.12, h, -0.18], [1.9, 0.015, 0.06 + o], [1.45, 0.015, 0.12 + o * 1.4], [1.12, 0.015, -0.02 + o], [1.07, 0.08 + k * 0.03, -0.32]], cols[(k + 3) % cols.length]!);
+  }
+  for (let k = 0; k < 7; k++) {
+    const x = -1.2 + k * 0.4;
+    cable([[x, 0.77, -0.86], [x + 0.04, 0.45, -0.93], [x + 0.08 * (k % 2 ? 1 : -1), 0.015, -0.82], [x * 0.55, 0.015, -0.55]], cols[(k * 2) % cols.length]!, 0.009);
+  }
+  // tray kabel di lantai belakang meja
+  const tray = new Mesh(new BoxGeometry(2.6, 0.04, 0.16), metal); tray.position.set(0, 0.02, -0.7); scene.add(tray);
+
+  // perangkat audit Wi-Fi generik di meja kiri: kotak kecil + 4 antena, LED status
+  const wifi = new Group();
+  const wb = new Mesh(new BoxGeometry(0.2, 0.035, 0.13), new MeshStandardMaterial({ color: 0x1a1a1e, roughness: 0.4, metalness: 0.3 })); wifi.add(wb);
+  for (let k = 0; k < 4; k++) { const ant = new Mesh(new CylinderGeometry(0.006, 0.008, 0.2, 8), metal); ant.position.set(-0.075 + k * 0.05, 0.11, -0.05); ant.rotation.z = (k - 1.5) * 0.18; wifi.add(ant); }
+  for (let k = 0; k < 3; k++) { const l = new Mesh(new PlaneGeometry(0.008, 0.008), new MeshBasicMaterial({ color: k === 2 ? new Color(accent).getHex() : 0x3dff7a, toneMapped: false })); l.position.set(-0.05 + k * 0.025, 0, 0.066); wifi.add(l); leds.push(l); }
+  wifi.position.set(-0.85, 0.81, -0.08); wifi.rotation.y = 0.4; scene.add(wifi);
+  // board mikrokontroler generik (PCB hijau, chip, pin header, LED) di kanan keyboard
+  const pcb = new Group();
+  pcb.add(new Mesh(new BoxGeometry(0.16, 0.008, 0.11), new MeshStandardMaterial({ color: 0x0d5a35, roughness: 0.55, metalness: 0.2 })));
+  const chip = new Mesh(new BoxGeometry(0.045, 0.008, 0.045), new MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.4 })); chip.position.set(0.01, 0.008, 0); pcb.add(chip);
+  const pinMat = new MeshStandardMaterial({ color: 0x111111, roughness: 0.5 }), gold = new MeshStandardMaterial({ color: 0xc9a227, metalness: 0.9, roughness: 0.3 });
+  for (const z of [-0.045, 0.045]) { const hdr = new Mesh(new BoxGeometry(0.13, 0.012, 0.01), pinMat); hdr.position.set(0, 0.01, z); pcb.add(hdr); for (let k = 0; k < 12; k++) { const pin = new Mesh(new BoxGeometry(0.003, 0.012, 0.003), gold); pin.position.set(-0.06 + k * 0.011, 0.022, z); pcb.add(pin); } }
+  const usbPort = new Mesh(new BoxGeometry(0.03, 0.014, 0.025), new MeshStandardMaterial({ color: 0x9a9aa2, metalness: 0.9, roughness: 0.25 })); usbPort.position.set(-0.075, 0.011, 0); pcb.add(usbPort);
+  const pcbLed = new Mesh(new PlaneGeometry(0.008, 0.008), new MeshBasicMaterial({ color: 0x3dff7a, toneMapped: false })); pcbLed.rotation.x = -Math.PI / 2; pcbLed.position.set(0.055, 0.0045, 0.03); pcb.add(pcbLed); leds.push(pcbLed);
+  pcb.position.set(0.52, 0.795, -0.18); pcb.rotation.y = -0.4; scene.add(pcb);
+  // USB stick generik (casing hitam, LED merah) di kiri keyboard
+  const usb = new Group();
+  usb.add(new Mesh(new BoxGeometry(0.06, 0.012, 0.022), new MeshStandardMaterial({ color: 0x141416, roughness: 0.35, metalness: 0.2 })));
+  const plug = new Mesh(new BoxGeometry(0.018, 0.007, 0.016), new MeshStandardMaterial({ color: 0xb8b8c0, metalness: 0.9, roughness: 0.2 })); plug.position.x = 0.039; usb.add(plug);
+  const usbLed = new Mesh(new PlaneGeometry(0.006, 0.006), new MeshBasicMaterial({ color: new Color(accent).getHex(), toneMapped: false })); usbLed.rotation.x = -Math.PI / 2; usbLed.position.set(-0.018, 0.0065, 0); usb.add(usbLed); leds.push(usbLed);
+  usb.position.set(-0.42, 0.796, 0.1); usb.rotation.y = 0.5; scene.add(usb);
+
+  // ubin lantai berventilasi yang menyala (cold aisle) di depan kedua rak
+  const ventMat = new MeshBasicMaterial({ map: tileTex, color: 0x6fa8ff, transparent: true, opacity: 0.55, toneMapped: false, depthWrite: false });
+  const ventTex = tileTex.clone(); ventTex.repeat.set(1, 1); ventTex.needsUpdate = true; ventMat.map = ventTex;
+  for (const [x, z] of [[-2.0, -0.2], [-2.0, 0.4], [2.0, 0.3], [2.0, 0.9], [-1.4, 0.4], [1.4, 0.9]] as const) {
+    const v = new Mesh(new PlaneGeometry(0.6, 0.6), ventMat); v.rotation.x = -Math.PI / 2; v.position.set(x, 0.004, z); scene.add(v);
+  }
+  const coldL = new PointLight(0x6fa8ff, 1.2, 2.2, 2); coldL.position.set(-1.8, 0.15, 0.2); scene.add(coldL);
+  const coldR = new PointLight(0x6fa8ff, 1.2, 2.2, 2); coldR.position.set(1.8, 0.15, 0.6); scene.add(coldR);
+
+  // Raspberry Pi kecil di sebelahnya
+  const pi = new Mesh(new BoxGeometry(0.09, 0.02, 0.06), new MeshStandardMaterial({ color: 0x0f3d24, roughness: 0.6 })); pi.position.set(-0.62, 0.8, 0.02); pi.rotation.y = -0.3; scene.add(pi);
+  const piLed = new Mesh(new PlaneGeometry(0.008, 0.008), new MeshBasicMaterial({ color: new Color(accent).getHex(), toneMapped: false })); piLed.position.set(-0.6, 0.812, 0.051); scene.add(piLed); leds.push(piLed);
+
 
   // cahaya: layar menerangi dari depan (siluet), aksen dari samping, sedikit ambient
   scene.add(new AmbientLight(0xffffff, 0.08));
@@ -228,6 +351,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const dg = new BufferGeometry(); dg.setAttribute("position", new BufferAttribute(dp, 3));
   const dust = new Points(dg, new PointsMaterial({ size: 0.012, map: glowTex("255,255,255"), transparent: true, opacity: 0.55, depthWrite: false, blending: AdditiveBlending }));
   scene.add(dust);
+  const floorLight = new SpotLight(0x9fb0c8, 11, 9, 1.05, 0.8, 1.0); floorLight.position.set(0, 3.6, 1.6); floorLight.target.position.set(0, 0, 0.6); scene.add(floorLight, floorLight.target);
   const rim = new PointLight(new Color(accent), 7, 6, 1.3); rim.position.set(-1.3, 1.6, 1.3); scene.add(rim);
   const rim2 = new PointLight(0x9fb8ff, 2.6, 5, 1.4); rim2.position.set(1.3, 1.6, 1.3); scene.add(rim2);
 
@@ -242,19 +366,31 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const target = new Vector3(0, 1.4, 0.15);
   const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
+  const edge = new Vector3();
+  let tapSide = 0, kbFlash = -1; const tapAt = [-1, -1];
   const loop = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; acc += dt;
-    if (acc > 0.05) { acc = 0; stepRain(); screens.forEach((s) => s.step()); }
+    if (acc > 0.05) { acc = 0; edge.set(0, 0.73, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); screens.forEach((s, k) => { const typed = s.step(); if (typed && k === 1) { tapSide ^= 1; tapAt[tapSide] = t; kbFlash = t; } }); }
     glow.intensity = 2.1 + Math.sin(t * 9) * 0.08 + Math.random() * 0.06;
     dust.rotation.y = t * 0.02; dust.position.y = Math.sin(t * 0.3) * 0.03;
     hood.rotation.z = Math.sin(t * 0.6) * 0.015;
     body.scale.y = 1 + Math.sin(t * 1.6) * 0.008;
-    hands.forEach((h, k) => { h.position.y = handY[k]! + Math.max(0, Math.sin(t * 13 + k * 2.3)) * 0.018; });
+    // mengetik: tiap sisi (lengan atas, bawah, manset, tangan) naik-turun bergantian, bahu ikut bergoyang
+    arms.forEach((a, k) => {
+      const side = k < 4 ? 0 : 1, part = k % 4;
+      const tap = Math.max(0, 1 - (t - tapAt[side]!) / 0.09); // turun cepat lalu naik lagi setelah tiap ketukan
+      const lift = 1 - tap;
+      a.position.y = armY[k]! + lift * (t - tapAt[side]! < 0.6 ? 1 : 0.4) * [0.008, 0.016, 0.022, 0.026][part]!;
+    });
+    hood.rotation.x = -0.3 + Math.sin(t * 2.2) * 0.025;
+    kbMat.emissiveIntensity = 0.05 + Math.max(0, 1 - (t - kbFlash) / 0.08) * 0.3;
+    body.rotation.z = Math.sin(t * 6) * 0.012;
+    leds.forEach((l) => { if (Math.random() < 0.06) l.visible = !l.visible; });
     if (zoom) {
       const k = Math.min(1, (now - zoom.t0) / 1500), e = ease(k);
       camera.position.lerpVectors(zoom.from, target, e);
       camera.fov = zoom.fov0 + (34 - zoom.fov0) * e; camera.updateProjectionMatrix();
-      camera.lookAt(look.x, look.y + (1.2 - look.y) * e, look.z);
+      camera.lookAt(look.x, look.y + (1.28 - look.y) * e, look.z);
       if (k >= 1) { finish(); return; }
     } else {
       camera.position.set(start.x + Math.sin(t * 0.25) * 0.12, start.y + Math.sin(t * 0.4) * 0.04, start.z);
