@@ -20,8 +20,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // ------------------------------------------------------------------ tema
 // Urutan = urutan di menu. Yang pertama = default. Warna tiap tema ada di global.css.
 const THEMES: Record<string, { swatch: string[]; note: string }> = {
-  midnight: { swatch: ["#0a0e13", "#56e3b5", "#7aa2ff"], note: "calm · default" },
-  signal: { swatch: ["#080808", "#e5232d", "#ece8e4"], note: "red · CRT" },
+  signal: { swatch: ["#080808", "#e5232d", "#ece8e4"], note: "red · CRT · default" },
+  midnight: { swatch: ["#0a0e13", "#56e3b5", "#7aa2ff"], note: "calm" },
   amber: { swatch: ["#0c0d0b", "#ffb000", "#e4e2d6"], note: "phosphor" },
   green: { swatch: ["#0c0d0b", "#6cff9e", "#e4e2d6"], note: "classic" },
   ice: { swatch: ["#0c0d0b", "#7fd8ff", "#e4e2d6"], note: "cold" },
