@@ -2,8 +2,8 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 
-// TODO: ganti dengan URL situs Anda setelah deploy (dipakai untuk canonical, sitemap, og:image).
-const SITE = "https://USERNAME.github.io";
+// URL produksi (dipakai untuk canonical, sitemap, og:image).
+const SITE = "https://putu-lab.vercel.app";
 
 export default defineConfig({
   site: SITE,

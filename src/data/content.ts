@@ -14,7 +14,7 @@ import type { Profile, Project, Cert, Skill, TimelineItem, Localized } from "./t
 export const profile: Profile = {
   handle: "putu",                        // dipakai di prompt: putu@lab:~$
   name: "Putu",                          // TODO: ganti dengan nama lengkap
-  role: "Data · Sysadmin · Blue Team",   // TODO: sesuaikan target peran
+  role: "Data Engineer · SysAdmin · Blue Team",
   location: "Bali, Indonesia",           // TODO
   tagline: {
     en: "I build data pipelines that run on their own, labs that rebuild from scratch, and attack detections you can actually measure.",

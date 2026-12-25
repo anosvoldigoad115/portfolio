@@ -2,7 +2,7 @@
 
 Terminal-themed personal portfolio. Data pipelines, homelab as code, and a home SOC lab. Measured, not claimed.
 
-**Live:** https://USERNAME.github.io <!-- TODO: replace after deploy -->
+**Live:** https://putu-lab.vercel.app <!-- TODO: replace after deploy -->
 
 ## Tech stack
 

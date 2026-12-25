@@ -1,7 +1,7 @@
 // Script klien untuk semua halaman. HTML sudah dirender saat build (Astro);
 // file ini hanya menambahkan interaksi: tema, terminal, command palette, boot log, efek, feed GitHub, latar 3D.
 import type { ClientData } from "../data/client";
-import { decrypt, decryptHeadings, subliminal, flash, shake, onKonami, consoleHello } from "./fx";
+import { decrypt, decryptHeadings, flash, shake, onKonami, consoleHello } from "./fx";
 import { initTrace } from "./trace";
 import type { SceneHandle } from "./scene";
 
@@ -133,6 +133,7 @@ const COMMANDS: Record<string, Cmd> = {
     print(`<span class="hi"># ${esc(p.title)}</span>\n${esc(p.summary)}\n\nstack: ${esc(p.stack.join(", "))}\n${p.metrics.map(([k, v]) => `  ${esc(k)}: ${esc(v ?? t("na"))}`).join("\n")}`);
     print(`<a href="${esc(p.url)}">${esc(t("to_case"))}</a>`);
   } },
+  intro: { hidden: true, f: () => { try { sessionStorage.removeItem("pf:intro"); } catch { /* */ } location.href = D.home; } },
   motd: { hidden: true, f: () => print(`<span class="hi">motd:</span> ${esc(D.motd[Math.floor(Math.random() * D.motd.length)] ?? "")}`) },
   skills: { d: "c_skills", f: () => Object.entries(D.skills).forEach(([g, l]) => print(`<span class="hi">${esc(g)}</span>\n  ${l.map((s) => esc(s.name)).join(" · ")}`)) },
   open: { d: "c_open", f: (a) => {
@@ -336,7 +337,7 @@ initPalette();
 initTrace(t, reduced);
 initObservers();
 decryptHeadings();
-subliminal(() => theme);
+// subliminal(() => theme);  // kilatan teks acak dimatikan atas permintaan
 onKonami(() => { if (!isRoot && $("#term")) { $("#term")?.scrollIntoView({ block: "center" }); setRoot(true); } });
 consoleHello(D.profile);
 clock(); setInterval(clock, 15_000);
@@ -357,6 +358,41 @@ document.querySelectorAll<HTMLButtonElement>(".redact").forEach((b) => b.addEven
 }
 { const m = $("#motd-text"); if (m && D.motd.length) m.textContent = D.motd[Math.floor(Math.random() * D.motd.length)]!; }
 void gitlog();
+
+// Intro 3D: sekali per sesi, hanya di beranda, dilewati untuk reduced motion / hemat data.
+// Konten situs sudah ada di HTML di belakang overlay, jadi SEO dan pembaca layar tidak terpengaruh.
+{
+  const ov = $<HTMLDivElement>("#intro");
+  const cv = $<HTMLCanvasElement>("#intro-cv");
+  let seen = false;
+  try { seen = sessionStorage.getItem("pf:intro") === "1"; } catch { /* */ }
+  const lp = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (ov && cv && !seen && !reduced && !lp) {
+    ov.hidden = false;
+    document.body.style.overflow = "hidden";
+    const close = () => {
+      try { sessionStorage.setItem("pf:intro", "1"); } catch { /* */ }
+      ov.classList.add("out"); document.body.style.overflow = "";
+      setTimeout(() => ov.remove(), 900);
+      removeEventListener("keydown", onKey);
+    };
+    let ctl: { enter(): void; skip(): void } | null = null;
+    const enter = () => { ov.classList.add("zoom"); if (ctl) ctl.enter(); else close(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") (ctl ? ctl.skip() : close()); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); } };
+    addEventListener("keydown", onKey);
+    $("#intro-enter")?.addEventListener("click", enter);
+    cv.addEventListener("click", enter);
+    $("#intro-skip")?.addEventListener("click", () => (ctl ? ctl.skip() : close()));
+    $<HTMLButtonElement>("#intro-enter")?.focus();
+    import("./intro")
+      .then(({ startIntro }) => {
+        const acc = getComputedStyle(root).getPropertyValue("--acc").trim() || "#e5232d";
+        ctl = startIntro(cv, { accent: acc, onDone: close });
+        const st = $("#intro-status"); if (st) st.innerHTML = "&gt; connection established. welcome, visitor";
+      })
+      .catch((e) => { console.warn("intro off:", e); close(); });
+  } else ov?.remove();
+}
 
 // Latar 3D: dimuat terakhir (setelah load + idle) supaya teks tampil dulu. Gagal = konten tetap utuh.
 const canvas = $<HTMLCanvasElement>("#net");
