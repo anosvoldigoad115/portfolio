@@ -1,0 +1,14 @@
+---
+import { type Lang, L } from "../i18n/ui";
+import { profile } from "../data/content";
+interface Props { lang: Lang; label?: string; section?: string }
+const { lang, label = "[lab] 0:main*", section = "~/" } = Astro.props;
+---
+<footer class="status" aria-label="Status bar">
+  <span class="seg hl" id="sb-hl">{label}</span>
+  <span class="seg" id="sb-section">{section}</span>
+  <span class="seg grow"></span>
+  <span class="seg" id="sb-lang">{lang.toUpperCase()}</span>
+  <span class="seg" id="sb-status">{L(profile.status, lang)}</span>
+  <span class="seg" id="sb-clock">--:--</span>
+</footer>

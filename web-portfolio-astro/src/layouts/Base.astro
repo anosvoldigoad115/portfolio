@@ -1,0 +1,61 @@
+---
+// Kerangka HTML semua halaman: <head> (SEO, hreflang, JSON-LD, font), tema, dan script klien.
+import "../styles/global.css";
+import { LANGS, type Lang, localePath, L } from "../i18n/ui";
+import { profile } from "../data/content";
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** path tanpa prefix bahasa, mis. "/" atau "/projects/homelab/" */
+  path: string;
+  jsonLd?: Record<string, unknown>;
+}
+const { lang, title, description, path, jsonLd } = Astro.props;
+const site = Astro.site ?? new URL("https://example.com");
+const canonical = new URL(localePath(lang, path), site).href;
+const og = new URL("/og.png", site).href;
+const ld = jsonLd ?? {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: profile.name,
+  url: site.href,
+  jobTitle: L(profile.role, "en"),
+  address: { "@type": "PostalAddress", addressRegion: "Bali", addressCountry: "ID" },
+  knowsAbout: ["Python", "SQL", "dbt", "Linux", "Ansible", "Wazuh", "MITRE ATT&CK", "Security Operations"],
+  sameAs: profile.socials.filter((s) => !s.url.includes("TODO")).map((s) => s.url),
+};
+// JSON di dalam <script>: escape "<" supaya tidak bisa menutup tag script.
+const ldJson = JSON.stringify(ld).replace(/</g, "\\u003c");
+---
+<!doctype html>
+<html lang={lang} data-theme="signal">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={profile.name} />
+    <meta name="theme-color" content="#080808" />
+    <link rel="canonical" href={canonical} />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(localePath(l, path), site).href} />)}
+    <link rel="alternate" hreflang="x-default" href={new URL(path, site).href} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={og} />
+    <meta property="og:locale" content={lang} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="preload" href="/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/jetbrains-mono-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="application/ld+json" set:html={ldJson} />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

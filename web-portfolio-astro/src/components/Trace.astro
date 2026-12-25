@@ -1,0 +1,20 @@
+---
+// "Apa yang bisa dilihat situs ini tentang Anda": edukasi privasi, 100% di browser, tidak ada data yang dikirim.
+import { type Lang, useT } from "../i18n/ui";
+interface Props { lang: Lang }
+const t = useT(Astro.props.lang);
+const keys = ["tz", "lang", "platform", "screen", "cpu", "mem", "touch", "scheme", "motion", "net", "gpu", "ref", "dnt", "fp"];
+---
+<section id="trace" class="block trace">
+  <h2 class="sec"><span class="num">05</span> trace --self</h2>
+  <div class="trace-grid">
+    <div>
+      <p class="trace-note">{t("trace_note")}</p>
+      <button class="btn primary" type="button" id="trace-run" data-again={t("trace_rerun")}>{t("trace_btn")}</button>
+      <p class="trace-sum dim" id="trace-sum" aria-live="polite" data-tpl={t("trace_sum")}></p>
+    </div>
+    <dl class="trace-list" id="trace-list">
+      {keys.map((k) => <div data-k={k}><dt>{t(`trace_k_${k}`)}</dt><dd><span class="redact" aria-label="redacted">████████████</span></dd></div>)}
+    </dl>
+  </div>
+</section>

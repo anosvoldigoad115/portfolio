@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://putu-lab.vercel.app/sitemap-index.xml

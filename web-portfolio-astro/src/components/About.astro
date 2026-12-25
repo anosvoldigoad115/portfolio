@@ -1,0 +1,53 @@
+---
+import { type Lang, useT, L } from "../i18n/ui";
+import { profile, about, projects, skills } from "../data/content";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const total = Object.values(skills).flat().length;
+const facts: [string, string][] = [
+  [t("facts_location"), L(profile.location, lang)],
+  [t("facts_role"), L(profile.role, lang)],
+  [t("facts_projects"), t("n_projects", { n: projects.length })],
+  [t("facts_tools"), t("n_tools", { n: total })],
+  [t("facts_status"), L(profile.status, lang)],
+];
+---
+<section id="about" class="block about">
+  <h2 class="sec"><span class="num">00</span> whoami</h2>
+  <div class="about-grid">
+    <div class="about-main">
+      <figure class="dossier" aria-label="personnel file">
+        <span class="clip" aria-hidden="true"></span>
+        <div class="dz-banner" aria-hidden="true">classified</div>
+        <div class="dz-head"><span>personnel file</span><span>#LAB-0001</span></div>
+        <div class="dz-photo">
+          {profile.photo
+            ? <img src={profile.photo} alt={profile.name} width="640" height="800" loading="lazy" decoding="async" />
+            : <svg viewBox="0 0 160 160" role="img" aria-label="avatar placeholder">
+                <rect width="160" height="160" fill="var(--bg)" />
+                <path d="M80 26c-26 0-42 20-42 46 0 14 4 26 10 34l-22 16c-4 3-6 7-6 12v26h120v-26c0-5-2-9-6-12l-22-16c6-8 10-20 10-34 0-26-16-46-42-46z" fill="none" stroke="var(--acc)" stroke-width="2" />
+                <path d="M58 70c0-14 10-24 22-24s22 10 22 24-8 34-22 34-22-20-22-34z" fill="rgba(var(--acc-rgb),.08)" stroke="var(--acc)" stroke-width="1.2" stroke-dasharray="3 3" />
+                <text x="80" y="82" text-anchor="middle" font-size="11" fill="var(--acc)" font-family="inherit">?</text>
+              </svg>}
+          <span class="dz-stamp" aria-hidden="true"><b>top secret</b><small>classified · eyes only</small></span>
+        </div>
+        <dl class="dz-fields">
+          <dt>subject</dt><dd>{profile.name}</dd>
+          <dt>clearance</dt><dd>blue team</dd>
+          <dt>known for</dt><dd><span class="dz-red">██████</span> pipelines</dd>
+          <dt>status</dt><dd>{L(profile.status, lang)}</dd>
+        </dl>
+        <div class="dz-banner bottom" aria-hidden="true">classified</div>
+        <figcaption class="dz-foot">{profile.photo ? "~/photo.jpg" : "photo.jpg: pending"}</figcaption>
+      </figure>
+      <div class="about-body">
+        {about.map((p) => <p>{L(p, lang).split(/\[\[(.+?)\]\]/).map((part, i) => i % 2
+          ? <button type="button" class="redact" data-secret={part} aria-label={t("redact_hint")}>{"█".repeat(Math.min(part.length, 18))}</button>
+          : part)}</p>)}
+        <p class="redact-hint dim">{t("redact_hint")}</p>
+        <dl class="facts-strip">{facts.map(([k, v]) => <div><dt>{k}</dt><dd class="dec" data-final={v}>{v}</dd></div>)}</dl>
+      </div>
+    </div>
+  </div>
+</section>
