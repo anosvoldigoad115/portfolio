@@ -1,0 +1,39 @@
+---
+import { type Lang, useT, L } from "../i18n/ui";
+import { profile, motd } from "../data/content";
+import Socials from "./Socials.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+---
+<section class="hero" aria-labelledby="hero-name">
+  <div class="hero-left">
+    <pre class="boot" id="boot" aria-hidden="true"></pre>
+    <div class="hero-copy" id="hero-copy">
+      <p class="kicker"><span class="dot"></span><span>{L(profile.status, lang)}</span> · <span>{L(profile.location, lang)}</span></p>
+      <h1 id="hero-name" class="glitch" data-text={profile.name}>{profile.name}</h1>
+      <p class="role">{L(profile.role, lang)}</p>
+      <p class="motd" id="motd" aria-label="motd"><span class="dim">motd:</span> <span id="motd-text">{motd[0]}</span></p>
+      <p class="tagline">{L(profile.tagline, lang)}</p>
+      <div class="cta">
+        <a class="btn primary" href="#projects">{t("cta_projects")}</a>
+        <a class="btn" href={profile.cv}>cat cv.pdf</a>
+        <button class="btn ghost" type="button" id="focus-term"><span>{t("cta_term")}</span> <kbd>/</kbd></button>
+      </div>
+      <Socials />
+    </div>
+  </div>
+  <div class="term" id="term" role="region" aria-label="Interactive terminal">
+    <div class="term-bar">
+      <span class="lights"><i></i><i></i><i></i></span>
+      <span class="term-title">{profile.handle}@lab: ~ — zsh</span>
+      <span class="dim">80×24</span>
+    </div>
+    <div class="term-body" id="term-body" aria-live="polite"></div>
+    <form class="term-input" id="term-form" autocomplete="off">
+      <label for="term-in" class="prompt" id="term-prompt">{profile.handle}@lab:~$</label>
+      <input id="term-in" spellcheck="false" autocapitalize="off" aria-label="Type a command, e.g. help" />
+    </form>
+  </div>
+  <a class="scroll-hint" href="#projects">{t("scroll")} ↓</a>
+</section>

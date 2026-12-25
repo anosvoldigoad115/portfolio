@@ -1,0 +1,34 @@
+---
+import { type Lang, useT } from "../i18n/ui";
+import { skills } from "../data/content";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+// Warna brand (Simple Icons) untuk hover. Warna yang terlalu gelap tidak dipakai agar terbaca di latar gelap.
+const BRAND: Record<string, string> = { ansible:"EE0000", apacheairflow:"017CEE", debian:"A81D33", docker:"2496ED", duckdb:"FFF000", elastic:"005571", forgejo:"FB923C", git:"F03C2E", githubactions:"2088FF", gnubash:"4EAA25", grafana:"F46800", hackthebox:"9FEF00", jupyter:"F37626", kalilinux:"557C94", linux:"FCC624", metasploit:"2596CD", nginx:"009639", postgresql:"4169E1", prometheus:"E6522C", proxmox:"E57000", python:"3776AB", scikitlearn:"F7931E", scrapy:"60A839", selenium:"43B02A", streamlit:"FF4B4B", ubuntu:"E95420", vagrant:"1868F2", vmware:"607078", wireguard:"88171A", wireshark:"1679A7" };
+function lum(hex: string) {
+  const n = parseInt(hex, 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+}
+const brand = (icon: string) => { const h = BRAND[icon]; return h && lum(h) > 0.06 ? `--brand:#${h};` : ""; };
+---
+<section id="skills" class="block">
+  <h2 class="sec"><span class="num">02</span> skills --list</h2>
+  <p class="legend">
+    {(["daily", "project", "learning"] as const).map((l) => <span class="lg"><span class={`lvdot ${l}`}></span> <span>{t(`lv_${l}`)}</span></span>)}
+  </p>
+  {Object.entries(skills).map(([g, list]) => (
+    <div class="skill-group reveal">
+      <h3><span>#</span> {g} <span class="dim">({list.length})</span></h3>
+      <div class="skill-grid">
+        {list.map((s) => (
+          <div class="skill" style={brand(s.icon)}>
+            {s.icon ? <span class="ico" style={`--src:url('/icons/${s.icon}.svg')`} aria-hidden="true"></span> : <span class="ico txt" aria-hidden="true">{s.name.slice(0, 2).toUpperCase()}</span>}
+            <span>{s.name}</span><span class={`lvdot ${s.level}`} title={s.level}></span><span class="sr">({s.level})</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  ))}
+</section>

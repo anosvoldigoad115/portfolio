@@ -1,0 +1,28 @@
+---
+import { LANGS, LANG_NAMES, type Lang, useT, localePath } from "../i18n/ui";
+import { profile } from "../data/content";
+interface Props { lang: Lang; path?: string; home?: boolean }
+const { lang, path = "/", home = true } = Astro.props;
+const t = useT(lang);
+const base = home ? "" : localePath(lang, "/");
+const nav = [["projects", "nav_projects"], ["skills", "nav_skills"], ["certs", "nav_certs"], ["log", "nav_log"], ["contact", "nav_contact"]];
+---
+<a class="skip" href={`${base}#projects`}>{t("skip")}</a>
+<header class="top">
+  <a class="brand" href={localePath(lang, "/")}><span class="caret">&gt;</span><span>{profile.handle}</span><span class="dim">@lab</span></a>
+  <nav aria-label="Main">
+    {nav.map(([id, key], i) => <a href={`${base}#${id}`}><span class="dim">{String(i + 1).padStart(2, "0")}/</span><span>{t(key)}</span></a>)}
+  </nav>
+  <div class="tools">
+    <div class="lang-switch" role="group" aria-label="Language">
+      {LANGS.map((l) => (
+        <a href={localePath(l, path)} hreflang={l} lang={l} title={LANG_NAMES[l]} aria-current={l === lang ? "true" : undefined} data-lang={l}>{l.toUpperCase()}</a>
+      ))}
+    </div>
+    <div class="menu-wrap">
+      <button class="mode" id="theme-btn" type="button" aria-haspopup="true" aria-expanded="false">[midnight]</button>
+      <div class="menu" id="theme-menu" role="menu" hidden></div>
+    </div>
+    <button class="mode kbtn" id="palette-btn" type="button" aria-label="Command palette"><kbd>Ctrl</kbd><kbd>K</kbd></button>
+  </div>
+</header>

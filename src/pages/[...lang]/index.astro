@@ -1,0 +1,45 @@
+---
+import Base from "../../layouts/Base.astro";
+import Header from "../../components/Header.astro";
+import Hero from "../../components/Hero.astro";
+import About from "../../components/About.astro";
+import Projects from "../../components/Projects.astro";
+import Skills from "../../components/Skills.astro";
+import Certs from "../../components/Certs.astro";
+import Log from "../../components/Log.astro";
+import Trace from "../../components/Trace.astro";
+import Contact from "../../components/Contact.astro";
+import StatusBar from "../../components/StatusBar.astro";
+import Palette from "../../components/Palette.astro";
+import { LANGS, DEFAULT_LANG, L, type Lang } from "../../i18n/ui";
+import { profile } from "../../data/content";
+import { clientData, toJson } from "../../data/client";
+
+// English di "/", bahasa lain di "/id/", "/de/", "/ru/"
+export function getStaticPaths() {
+  return LANGS.map((l) => ({ params: { lang: l === DEFAULT_LANG ? undefined : l }, props: { lang: l } }));
+}
+const { lang } = Astro.props as { lang: Lang };
+const title = `${profile.name} · ${L(profile.role, lang)}`;
+---
+<Base lang={lang} title={title} description={L(profile.tagline, lang)} path="/">
+  <canvas id="net" aria-hidden="true"></canvas>
+  <div class="scan" aria-hidden="true"></div>
+  <Header lang={lang} />
+  <main id="top">
+    <Hero lang={lang} />
+    <About lang={lang} />
+    <Projects lang={lang} />
+    <Skills lang={lang} />
+    <Certs lang={lang} />
+    <Log lang={lang} />
+    <Trace lang={lang} />
+    <Contact lang={lang} />
+  </main>
+  <StatusBar lang={lang} />
+  <Palette lang={lang} />
+  <script type="application/json" id="pf-data" set:html={toJson(clientData(lang, "/"))} />
+  <script>
+    import "../../scripts/app";
+  </script>
+</Base>

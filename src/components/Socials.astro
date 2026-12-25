@@ -1,0 +1,19 @@
+---
+// Link yang masih mengandung "TODO" disembunyikan. Kalau semuanya masih TODO, tampil sebagai contoh tanpa link.
+import { profile } from "../data/content";
+interface Props { big?: boolean }
+const { big = false } = Astro.props;
+const real = profile.socials.filter((s) => s.url && !s.url.includes("TODO"));
+const list = real.length ? real : profile.socials;
+---
+<ul class:list={["socials", { "big-socials": big }]} aria-label="Social links">
+  {list.map((s) => {
+    const inner = (
+      <>
+        {s.icon ? <span class="ico" style={`--src:url('/icons/${s.icon}.svg')`} aria-hidden="true"></span> : <span class="ico txt" aria-hidden="true">in</span>}
+        <span class="soc-label">{s.label}</span>
+      </>
+    );
+    return <li>{real.length ? <a class="soc" href={s.url} target="_blank" rel="noopener me" title={s.label}>{inner}</a> : <span class="soc" title={`${s.label} (TODO)`}>{inner}</span>}</li>;
+  })}
+</ul>
