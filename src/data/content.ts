@@ -15,7 +15,7 @@ export const profile: Profile = {
   handle: "putu",                        // dipakai di prompt: putu@lab:~$
   name: "Putu",                          // TODO: ganti dengan nama lengkap
   role: "Data Engineer · SysAdmin · Blue Team",
-  location: "Bali, Indonesia",           // TODO
+  location: "Jakarta, Indonesia",        // dari CV
   tagline: {
     en: "I build data pipelines that run on their own, labs that rebuild from scratch, and attack detections you can actually measure.",
     id: "Saya membangun pipeline data yang jalan sendiri, lab yang bisa dibangun ulang dari nol, dan deteksi serangan yang bisa diukur.",
@@ -25,20 +25,20 @@ export const profile: Profile = {
   status: { en: "open to work", id: "terbuka untuk kerja", de: "offen für Angebote", ru: "открыт к предложениям" },
   email: "you@example.com",              // TODO
   photo: "/me.jpg",                            // TODO: foto Anda di public/me.jpg lalu isi "/me.jpg". Kosong = avatar siluet sementara.
-  cv: "/cv.pdf",                        // TODO: taruh PDF CV di public/cv.pdf
+  cv: "/cv.pdf",                        // versi web: nomor HP disensor. Halaman pop-up: public/cv/cv-1.jpg, cv-2.jpg
   githubUser: "anosvoldigoad115",        // TODO: cek. Dipakai untuk feed commit live. Kosongkan "" untuk mematikan.
 
   // Sosmed. 'icon' = nama file di public/icons (Simple Icons). Hapus baris yang tidak dipakai.
   // LinkedIn tidak ada di Simple Icons, jadi tampil sebagai "in".
   socials: [
     { label: "GitHub",      url: "https://github.com/anosvoldigoad115", icon: "github" }, // TODO: cek
-    { label: "LinkedIn",    url: "https://www.linkedin.com/in/TODO",    icon: "" },
+    { label: "LinkedIn",    url: "https://www.linkedin.com/in/iwarman/", icon: "" },
     { label: "TryHackMe",   url: "https://tryhackme.com/p/TODO",        icon: "tryhackme" },
     { label: "Hack The Box",url: "https://app.hackthebox.com/profile/TODO", icon: "hackthebox" },
     { label: "Kaggle",      url: "https://www.kaggle.com/TODO",         icon: "kaggle" },
     { label: "Medium",      url: "https://medium.com/@TODO",            icon: "medium" },
     { label: "X",           url: "https://x.com/TODO",                  icon: "x" },
-    { label: "Instagram",   url: "https://instagram.com/TODO",          icon: "instagram" },
+    { label: "Instagram",   url: "https://www.instagram.com/warman26_/", icon: "instagram" },
   ],
 };
 

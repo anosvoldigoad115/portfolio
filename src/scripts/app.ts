@@ -145,7 +145,7 @@ const COMMANDS: Record<string, Cmd> = {
     const rows: [string, string, string][] = [["email", `mailto:${D.profile.email}`, D.profile.email], ...D.profile.socials.map((s): [string, string, string] => [s.label.toLowerCase(), s.url, s.url.replace(/^https?:\/\/(www\.)?/, "")])];
     print(rows.map(([k, h, l]) => `${esc(k.padEnd(13))}<a href="${esc(h)}" target="_blank" rel="noopener">${esc(l)}</a>`).join("\n"));
   } },
-  cv: { d: "c_cv", f: () => print(`<a href="${esc(D.profile.cv)}" target="_blank" rel="noopener">${esc(D.profile.cv)}</a>`) },
+  cv: { d: "c_cv", f: () => { print(`<span class="dim">decrypting personnel record…</span> <a href="${esc(D.profile.cv)}" target="_blank" rel="noopener">${esc(D.profile.cv)}</a>`); openCv(); } },
   theme: { d: "c_theme", f: (a) => {
     if (!a[0]) return print(`${esc(t("theme_now"))}: <span class="hi">${theme}</span>. ${esc(t("choices"))}: ${THEME_KEYS.join(", ")}`);
     if (applyTheme(a[0])) print(`theme → ${esc(a[0])}`, "okc"); else print(`theme: ${esc(t("unknown"))}: ${esc(a[0])}`, "err");
@@ -248,7 +248,7 @@ function initPalette() {
     ...THEME_KEYS.map((k) => ({ g: t("p_theme"), label: k, run: () => { applyTheme(k); } })),
     ...D.langs.map((l) => ({ g: t("p_lang"), label: l.name, run: () => { location.href = l.url; } })),
     { g: "", label: t("p_copy"), run: () => { navigator.clipboard.writeText(D.profile.email).then(() => toast(t("p_copied")), () => { location.href = `mailto:${D.profile.email}`; }); } },
-    { g: "", label: t("p_cv"), run: () => { window.open(D.profile.cv, "_blank", "noopener"); } },
+    { g: "", label: t("p_cv"), run: () => { openCv(); } },
     ...D.profile.socials.filter((s) => !s.url.includes("TODO")).map((s) => ({ g: t("p_social"), label: s.label, run: () => { window.open(s.url, "_blank", "noopener"); } })),
   ];
   const render = () => {
@@ -407,3 +407,23 @@ if (canvas && !lowPower) {
   });
   if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true });
 } else canvas?.remove();
+
+// ---------- CV pop-up "classified file" ----------
+function openCv() {
+  const dlg = document.querySelector<HTMLDialogElement>("#cv-dlg");
+  if (!dlg || typeof dlg.showModal !== "function") { window.open(D.profile.cv, "_blank", "noopener"); return; }
+  if (dlg.open) return;
+  dlg.classList.remove("in"); dlg.showModal(); void dlg.offsetWidth; dlg.classList.add("in");
+}
+(() => {
+  const dlg = document.querySelector<HTMLDialogElement>("#cv-dlg");
+  document.querySelectorAll<HTMLAnchorElement>("a[data-cv]").forEach((a) => a.addEventListener("click", (e) => { if (!dlg) return; e.preventDefault(); openCv(); }));
+  if (dlg) {
+    dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
+    dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  }
+  document.querySelector("#intro-btn")?.addEventListener("click", () => {
+    try { sessionStorage.removeItem("pf:intro"); } catch { /* */ }
+    location.href = D.home;
+  });
+})();
