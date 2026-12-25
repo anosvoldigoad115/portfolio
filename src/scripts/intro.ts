@@ -72,11 +72,11 @@ function visitorLines(): string[] {
 
 function screen({ title, lines }: { title: string; lines: string[] }, accent: string) {
   const c = document.createElement("canvas");
-  c.width = 1640; c.height = 640;
-  const g = c.getContext("2d")!; g.scale(2, 2);
+  c.width = 1230; c.height = 480;
+  const g = c.getContext("2d")!; g.scale(1.5, 1.5);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
-  let shown = lines.length - 2, chars = 0, wait = 0;
+  let shown = lines.length - 2, chars = 0, wait = 0, lastBlink = -1;
   const draw = () => {
     g.fillStyle = "#020302"; g.fillRect(0, 0, 820, 320);
     g.fillStyle = "#1b1b1b"; g.fillRect(0, 0, 820, 30);
@@ -98,7 +98,7 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
   return {
     tex,
     step(): boolean {
-      if (shown >= lines.length - 1) { draw(); if (++wait < 60) return false; wait = 0; shown = 0; chars = 0; }
+      if (shown >= lines.length - 1) { const blink = Math.floor(performance.now() / 500) % 2; if (blink !== lastBlink) { lastBlink = blink; draw(); } if (++wait < 60) return false; wait = 0; shown = 0; chars = 0; }
       chars += 3;
       if (chars >= (lines[shown]?.length ?? 0)) { shown++; chars = 0; }
       draw(); return true;
@@ -109,10 +109,10 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
 export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroOpts) {
   const mobile = matchMedia("(max-width: 700px)").matches;
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: !mobile, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  let dpr = Math.min(devicePixelRatio, mobile ? 1.25 : 1.5); renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  renderer.shadowMap.enabled = !mobile; renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.enabled = !mobile; renderer.shadowMap.type = PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 
   const scene = new Scene();
   scene.background = null; renderer.setClearColor(0x000000, 0);
@@ -201,7 +201,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const kg = knit.getContext("2d")!; kg.fillStyle = "#808080"; kg.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 128; y += 2) for (let x = 0; x < 128; x += 2) { const v = 110 + ((x + y * 3) % 8) * 6 + Math.random() * 40; kg.fillStyle = `rgb(${v},${v},${v})`; kg.fillRect(x, y, 2, 1); }
   const knitTex = new CanvasTexture(knit); knitTex.wrapS = knitTex.wrapT = RepeatWrapping; knitTex.repeat.set(10, 6);
-  const cloth = new MeshPhysicalMaterial({ color: 0x17171c, roughness: 0.88, metalness: 0, bumpMap: knitTex, bumpScale: 0.9, sheen: 1, sheenColor: new Color(0x5a5a6e), sheenRoughness: 0.7 });
+  const cloth = new MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.85, metalness: 0, bumpMap: knitTex, bumpScale: 0.9 });
   const folds = (geo: LatheGeometry, amp: number) => {
     const pos = geo.attributes.position!; const v = new Vector3();
     for (let i = 0; i < pos.count; i++) {
@@ -258,7 +258,6 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
         led.position.set(0.17 + k * 0.03, 0.35 + u * 0.17, 0.307); rack.add(led); leds.push(led);
       }
     }
-    const gl = new PointLight(0x3dff7a, 0.35, 1.4, 2); gl.position.set(0.2, 1.1, 0.6); rack.add(gl);
     rack.position.set(x, 0, z); rack.rotation.y = rotY; scene.add(rack); return rack;
   };
   makeRack(-2.3, -0.8, 0.3);            // kiri: menghadap depan (sedikit ke tengah)
@@ -276,7 +275,6 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const gpuLine = new Mesh(new PlaneGeometry(0.28, 0.006), fanMat); gpuLine.rotation.y = -Math.PI / 2; gpuLine.position.set(-0.106, 0.19, -0.02); tower.add(gpuLine);
   const glassP = new Mesh(new PlaneGeometry(0.44, 0.46), new MeshStandardMaterial({ color: 0x223344, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.9 })); glassP.rotation.y = -Math.PI / 2; glassP.position.set(-0.121, 0.26, 0); tower.add(glassP);
   const strip = new Mesh(new PlaneGeometry(0.01, 0.42), fanMat); strip.position.set(0.0, 0.26, 0.241); tower.add(strip);
-  const fan = new PointLight(new Color(accent), 1.1, 1.4, 2); fan.position.set(-0.3, 0.3, 0); tower.add(fan);
   tower.rotation.y = Math.PI / 2 + 0.35; // sisi kaca menghadap kamera
   tower.position.set(1.05, 0, -0.05); scene.add(tower);
   // kabel dari PC naik ke meja (ke monitor)
@@ -332,8 +330,6 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   for (const [x, z] of [[-2.0, -0.2], [-2.0, 0.4], [2.0, 0.3], [2.0, 0.9], [-1.4, 0.4], [1.4, 0.9]] as const) {
     const v = new Mesh(new PlaneGeometry(0.6, 0.6), ventMat); v.rotation.x = -Math.PI / 2; v.position.set(x, 0.004, z); scene.add(v);
   }
-  const coldL = new PointLight(0x6fa8ff, 1.2, 2.2, 2); coldL.position.set(-1.8, 0.15, 0.2); scene.add(coldL);
-  const coldR = new PointLight(0x6fa8ff, 1.2, 2.2, 2); coldR.position.set(1.8, 0.15, 0.6); scene.add(coldR);
 
   // Raspberry Pi kecil di sebelahnya
   const pi = new Mesh(new BoxGeometry(0.09, 0.02, 0.06), new MeshStandardMaterial({ color: 0x0f3d24, roughness: 0.6 })); pi.position.set(-0.62, 0.8, 0.02); pi.rotation.y = -0.3; scene.add(pi);
@@ -344,7 +340,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   scene.add(new AmbientLight(0xffffff, 0.08));
   const glow = new PointLight(0xcfe3ff, 2.2, 4, 1.6); glow.position.set(0, 1.2, -0.3); scene.add(glow);
   const beam = new SpotLight(0xd6e6ff, 6, 6, 0.85, 0.6, 1.4); beam.position.set(0, 1.2, -0.45); beam.target.position.set(0, 0.5, 1.6);
-  beam.castShadow = !mobile; beam.shadow.mapSize.set(1024, 1024); beam.shadow.bias = -0.0005; scene.add(beam, beam.target);
+  beam.castShadow = !mobile; beam.shadow.mapSize.set(768, 768); beam.shadow.bias = -0.0005; scene.add(beam, beam.target);
   // debu melayang di cahaya layar
   const DN = mobile ? 120 : 260, dp = new Float32Array(DN * 3);
   for (let i = 0; i < DN; i++) { dp[i * 3] = (Math.random() - 0.5) * 3.2; dp[i * 3 + 1] = 0.6 + Math.random() * 1.6; dp[i * 3 + 2] = -0.5 + Math.random() * 2.4; }
@@ -353,7 +349,6 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   scene.add(dust);
   const floorLight = new SpotLight(0x9fb0c8, 11, 9, 1.05, 0.8, 1.0); floorLight.position.set(0, 3.6, 1.6); floorLight.target.position.set(0, 0, 0.6); scene.add(floorLight, floorLight.target);
   const rim = new PointLight(new Color(accent), 7, 6, 1.3); rim.position.set(-1.3, 1.6, 1.3); scene.add(rim);
-  const rim2 = new PointLight(0x9fb8ff, 2.6, 5, 1.4); rim2.position.set(1.3, 1.6, 1.3); scene.add(rim2);
 
   const resize = () => {
     const w = innerWidth, h = innerHeight;
@@ -368,6 +363,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
 
   const edge = new Vector3();
   let tapSide = 0, kbFlash = -1; const tapAt = [-1, -1];
+  let fpsT = 0, fpsN = 0, degraded = false;
   const loop = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; acc += dt;
     if (acc > 0.05) { acc = 0; edge.set(0, 0.73, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); screens.forEach((s, k) => { const typed = s.step(); if (typed && k === 1) { tapSide ^= 1; tapAt[tapSide] = t; kbFlash = t; } }); }
@@ -396,6 +392,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
       camera.position.set(start.x + Math.sin(t * 0.25) * 0.12, start.y + Math.sin(t * 0.4) * 0.04, start.z);
       camera.lookAt(look);
     }
+    if (!degraded && t > 0.5) { fpsT += dt; fpsN++; if (fpsT > 2) { if (fpsN / fpsT < 40) { degraded = true; dpr = 1; renderer.setPixelRatio(1); resize(); renderer.shadowMap.enabled = false; scene.traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && "needsUpdate" in m) m.needsUpdate = true; }); } else degraded = true; } }
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);
   };
