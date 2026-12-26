@@ -104,6 +104,7 @@ const input = $<HTMLInputElement>("#term-in");
 const hist: string[] = [];
 let hIdx = 0;
 let isRoot = false;
+let tailing = false;
 const who = () => (isRoot ? "root" : D.profile.handle);
 const sym = () => (isRoot ? "#" : "$");
 const print = (html: string, cls = "out") => { if (!body) return; body.insertAdjacentHTML("beforeend", `<p class="${cls}">${html}</p>`); body.scrollTop = body.scrollHeight; };
@@ -116,9 +117,11 @@ const goto = (id: string) => {
 
 type Cmd = { d?: string; hidden?: boolean; f: (a: string[]) => void | Promise<void> };
 const COMMANDS: Record<string, Cmd> = {
-  help: { d: "c_help", f: () => {
+  help: { d: "c_help", f: (a) => {
+    if (a[0] === "-a") return print(Object.keys(COMMANDS).filter((k) => COMMANDS[k]!.hidden && !["whisper", "stats"].includes(k)).map((k) => `<span class="hi">${k}</span>`).join("  ") + `\n<span class="dim">try: tail -f /var/log/career · grep python · git log · neofetch</span>`);
     print(Object.entries(COMMANDS).filter(([, c]) => !c.hidden).map(([k, c]) => `<span class="hi">${k.padEnd(10)}</span>${esc(t(c.d ?? ""))}`).join("\n"));
     print(t("tip"));
+    print(`<span class="dim">more hidden commands:</span> <span class="hi">help -a</span>`);
   } },
   whoami: { d: "c_whoami", f: () => { print(`<span class="hi">${esc(D.profile.name)}</span> · ${esc(D.profile.role)}`); D.about.forEach((p) => print(esc(p))); } },
   ls: { d: "c_ls", f: () => print(D.projects.map((p) => `<span class="hi">${p.id.padEnd(14)}</span>${esc(p.kind.padEnd(10))}${esc(p.title)}`).join("\n") + `\n\n${t("cat_more")}`) },
@@ -182,8 +185,52 @@ const COMMANDS: Record<string, Cmd> = {
     const n = Object.values(D.skills).flat(), m = D.projects.flatMap((p) => p.metrics);
     print(`projects   ${D.projects.length}\nskills     ${n.length} (${n.filter((x) => x.level === "daily").length} daily)\nmeasured   ${m.filter(([, v]) => v != null).length}/${m.length}\ncerts      ${D.certs}\nframework  astro + typescript\nuptime     ${Math.round(performance.now() / 1000)}s`);
   } },
+  // ---- extra linux-ish commands (hidden; listed by `help -a`)
+  tail: { hidden: true, f: async (a) => {
+    const file = a.filter((x) => !x.startsWith("-")).pop() ?? "";
+    if (!/career|log/.test(file)) return print(`tail: ${esc(file || "missing file operand")}: try <span class="hi">tail -f /var/log/career</span>`, "err");
+    const ts = (d: string) => `${d}-01T00:00:00`;
+    const rows = [
+      ...D.timeline.map((x) => `${ts(x.date)}  [${x.tag.padEnd(5)}] ${esc(x.text)}`),
+      ...D.projects.map((p) => `                     [SHIP ] ${esc(p.title)} <span class="dim">(${esc(p.kind)})</span>`),
+      `${new Date().toISOString().slice(0, 19)}  [STAT ] open_to_work=<span class="hi">true</span> role="${esc(D.profile.role)}"`,
+    ];
+    tailing = true;
+    for (const r of rows) { if (!tailing) return; print(r); await sleep(260); }
+    if (tailing && a.includes("-f")) print(`<span class="dim">-- following. next entry could be your offer: </span><span class="hi">contact</span><span class="dim"> · Ctrl+C to stop</span>`);
+    tailing = false;
+  } },
+  grep: { hidden: true, f: (a) => {
+    const q = a.filter((x) => !x.startsWith("-"))[0]?.toLowerCase();
+    if (!q) return print("usage: grep &lt;word&gt;   e.g. grep python", "err");
+    const hits = [
+      ...Object.entries(D.skills).flatMap(([g, l]) => l.filter((s) => s.name.toLowerCase().includes(q)).map((s) => `skills/${g}: <span class="hi">${esc(s.name)}</span> (${esc(s.level)})`)),
+      ...D.projects.filter((p) => [p.title, p.summary, ...p.stack].join(" ").toLowerCase().includes(q)).map((p) => `projects/${p.id}: <span class="hi">${esc(p.title)}</span>`),
+    ];
+    print(hits.length ? hits.join("\n") : `grep: no match for "${esc(q)}"`, hits.length ? "out" : "err");
+  } },
+  git: { hidden: true, f: (a) => {
+    if (a[0] !== "log") return print("usage: git log", "err");
+    const h = () => Math.random().toString(16).slice(2, 9);
+    print(D.projects.map((p) => `<span class="hi">${h()}</span> feat(${esc(p.id)}): ${esc(p.title)}`).join("\n") + `\n<span class="hi">${h()}</span> init: hello world`);
+  } },
+  neofetch: { hidden: true, f: () => {
+    const n = Object.values(D.skills).flat().length;
+    print(`<span class="hi">${esc(D.profile.handle)}@lab</span>\n----------\nOS       PortfolioOS 2.0 x86_64\nRole     ${esc(D.profile.role)}\nShell    zsh (web)\nProjects ${D.projects.length}\nSkills   ${n}\nCerts    ${D.certs}\nUptime   ${Math.round(performance.now() / 1000)}s\nTheme    ${theme}`);
+  } },
+  id: { hidden: true, f: () => print(isRoot ? "uid=0(root) gid=0(root) groups=0(root)" : `uid=1000(${esc(D.profile.handle)}) gid=1000(${esc(D.profile.handle)}) groups=1000(${esc(D.profile.handle)}),27(sudo?no),998(blue-team),999(data)`) },
+  uptime: { hidden: true, f: () => print(` ${new Date().toTimeString().slice(0, 8)} up ${Math.round(performance.now() / 1000)}s,  1 user (you),  load average: 0.42, 0.13, 0.37`) },
+  ps: { hidden: true, f: () => print("  PID TTY      CMD\n    1 ?        /sbin/init\n  101 ?        wazuh-agentd\n  202 ?        dbt run --select harga_pangan\n  303 ?        ansible-playbook site.yml\n  404 pts/0    zsh\n  405 pts/0    ps") },
+  ifconfig: { hidden: true, f: () => print("wg0: flags=209&lt;UP,POINTOPOINT,RUNNING&gt;  mtu 1420\n        inet 10.13.37.2  netmask 255.255.255.0\nlo:  inet 127.0.0.1\n<span class=\"dim\">(fake values. your real IP is never read here.)</span>") },
+  cd: { hidden: true, f: () => print("cd: this is a portfolio, not a real shell. try <span class=\"hi\">open projects</span>") },
+  ssh: { hidden: true, f: () => print(`ssh: connect to host ${esc(D.profile.handle)}@lab port 22: use <span class="hi">contact</span> instead`, "err") },
+  man: { hidden: true, f: (a) => { const c = a[0] && COMMANDS[a[0]]; print(c ? `${esc(a[0]!)}: ${esc(t(c.d ?? "") || "easter egg. try it.")}` : "what manual page do you want? try <span class=\"hi\">help -a</span>"); } },
+  vim: { hidden: true, f: () => print("you are now stuck in vim. just kidding. <span class=\"hi\">:q!</span>") },
+  rm: { hidden: true, f: () => print("rm: refusing to remove portfolio: Operation not permitted", "err") },
+  curl: { hidden: true, f: () => print("curl: outbound requests disabled in this sandbox (CSP connect-src). privacy first.", "err") },
+  sl: { hidden: true, f: () => print("      ====        ________\n  _D _|  |_______/        \\__I_I_____\n   |(_)---  |   H\\________/ |   |\n   /     |  |   H  |  |     |   |\n  |      |  |   H  |__-----------------|\n  | ________|___H__/__|_____/[][]~\\_______|\n  |/ |   |-----------I_____I [][] []  D   |\n<span class=\"dim\">you meant ls.</span>") },
 };
-const ALIASES: Record<string, string> = { "?": "help", projects: "ls", proyek: "ls", ll: "ls", cls: "clear", neofetch: "whoami", language: "lang", bahasa: "lang" };
+const ALIASES: Record<string, string> = { "?": "help", projects: "ls", proyek: "ls", ll: "ls", top: "ps", htop: "ps", ip: "ifconfig", vi: "vim", nano: "vim", ":q": "vim", ":q!": "vim", cls: "clear", language: "lang", bahasa: "lang" };
 
 function setRoot(on: boolean) {
   isRoot = on;
@@ -229,6 +276,7 @@ function initTerminal() {
     else if (e.key === "ArrowUp") { e.preventDefault(); if (hIdx > 0) input.value = hist[--hIdx] ?? ""; }
     else if (e.key === "ArrowDown") { e.preventDefault(); hIdx = Math.min(hist.length, hIdx + 1); input.value = hist[hIdx] ?? ""; }
     else if (e.key === "l" && e.ctrlKey) { e.preventDefault(); body.innerHTML = ""; }
+    else if (e.key === "c" && e.ctrlKey && input.selectionStart === input.selectionEnd && !getSelection()?.toString()) { e.preventDefault(); if (tailing) tailing = false; print("^C"); input.value = ""; }
   });
   $("#term")?.addEventListener("click", (e) => { if (!(e.target as Element).closest("a") && !getSelection()?.toString()) input.focus({ preventScroll: true }); });
   $("#focus-term")?.addEventListener("click", () => { $("#term")?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" }); input.focus({ preventScroll: true }); });
