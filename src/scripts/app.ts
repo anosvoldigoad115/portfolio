@@ -136,7 +136,7 @@ const COMMANDS: Record<string, Cmd> = {
     print(`<span class="hi"># ${esc(p.title)}</span>\n${esc(p.summary)}\n\nstack: ${esc(p.stack.join(", "))}\n${p.metrics.map(([k, v]) => `  ${esc(k)}: ${esc(v ?? t("na"))}`).join("\n")}`);
     print(`<a href="${esc(p.url)}">${esc(t("to_case"))}</a>`);
   } },
-  intro: { hidden: true, f: () => { try { sessionStorage.removeItem("pf:intro"); } catch { /* */ } location.href = D.home; } },
+  intro: { d: "c_intro", f: () => { try { sessionStorage.removeItem("pf:intro"); } catch { /* */ } location.href = D.home; } },
   motd: { hidden: true, f: () => print(`<span class="hi">motd:</span> ${esc(D.motd[Math.floor(Math.random() * D.motd.length)] ?? "")}`) },
   skills: { d: "c_skills", f: () => Object.entries(D.skills).forEach(([g, l]) => print(`<span class="hi">${esc(g)}</span>\n  ${l.map((s) => esc(s.name)).join(" · ")}`)) },
   open: { d: "c_open", f: (a) => {
@@ -295,6 +295,7 @@ function initPalette() {
     ...D.projects.map((p) => ({ g: t("p_project"), label: p.title, run: () => { location.href = p.url; } })),
     ...THEME_KEYS.map((k) => ({ g: t("p_theme"), label: k, run: () => { applyTheme(k); } })),
     ...D.langs.map((l) => ({ g: t("p_lang"), label: l.name, run: () => { location.href = l.url; } })),
+    { g: "", label: t("c_intro"), run: () => COMMANDS.intro!.f([]) },
     { g: "", label: t("p_copy"), run: () => { navigator.clipboard.writeText(D.profile.email).then(() => toast(t("p_copied")), () => { location.href = `mailto:${D.profile.email}`; }); } },
     { g: "", label: t("p_cv"), run: () => { openCv(); } },
     ...D.profile.socials.filter((s) => !s.url.includes("TODO")).map((s) => ({ g: t("p_social"), label: s.label, run: () => { window.open(s.url, "_blank", "noopener"); } })),
@@ -373,7 +374,7 @@ function initObservers() {
 }
 function clock() {
   const el = $("#sb-clock"); if (!el) return;
-  el.textContent = `${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Makassar" }).format(new Date())} WITA`;
+  el.textContent = `${new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(new Date())} WIB`;
 }
 
 // ------------------------------------------------------------------ start
@@ -496,8 +497,12 @@ function openCv() {
     dlg.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => dlg.close()));
     dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   }
-  // klik logo = putar ulang intro
-  document.querySelector<HTMLAnchorElement>("a.brand[data-replay]")?.addEventListener("click", () => {
-    try { sessionStorage.removeItem("pf:intro"); } catch { /* */ }
-  });
+})();
+
+// menu bahasa: tutup saat klik di luar atau Esc
+(() => {
+  const m = document.querySelector<HTMLDetailsElement>(".lang-menu");
+  if (!m) return;
+  document.addEventListener("click", (e) => { if (m.open && !m.contains(e.target as Node)) m.open = false; });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && m.open) { m.open = false; m.querySelector("summary")?.focus(); } });
 })();

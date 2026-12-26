@@ -33,9 +33,10 @@ const facts: [string, string][] = [
           <span class="dz-stamp" aria-hidden="true"><b>top secret</b><small>classified · eyes only</small></span>
         </div>
         <dl class="dz-fields">
-          <dt>subject</dt><dd>{profile.name}</dd>
+          <dt>subject</dt><dd>{profile.fullName ?? profile.name}</dd>
+          <dt>alias</dt><dd><button type="button" class="redact" data-secret={`${profile.handle}@lab`} aria-label={t("redact_hint")}>{"█".repeat(8)}</button></dd>
           <dt>clearance</dt><dd>blue team</dd>
-          <dt>known for</dt><dd><span class="dz-red">██████</span> pipelines</dd>
+          <dt>known for</dt><dd><button type="button" class="redact" data-secret="data" aria-label={t("redact_hint")}>████</button> pipelines</dd>
           <dt>status</dt><dd>{L(profile.status, lang)}</dd>
         </dl>
         <div class="dz-banner bottom" aria-hidden="true">classified</div>

@@ -25,7 +25,7 @@ const brand = (icon: string) => { const h = BRAND[icon]; return h && lum(h) > 0.
         {list.map((s) => (
           <div class="skill" style={brand(s.icon)}>
             {s.icon ? <span class="ico" style={`--src:url('/icons/${s.icon}.svg')`} aria-hidden="true"></span> : <span class="ico txt" aria-hidden="true">{s.name.slice(0, 2).toUpperCase()}</span>}
-            <span>{s.name}</span><span class={`lvdot ${s.level}`} title={s.level}></span><span class="sr">({s.level})</span>
+            <span class="nm" title={s.name}>{s.name}</span><span class={`lvdot ${s.level}`} title={s.level}></span><span class="sr">({s.level})</span>
           </div>
         ))}
       </div>
