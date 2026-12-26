@@ -9,6 +9,7 @@ import {
   LatheGeometry, CapsuleGeometry, TubeGeometry, CatmullRomCurve3, TorusGeometry, Points, PointsMaterial, BufferGeometry, BufferAttribute,
   AdditiveBlending, PCFSoftShadowMap, ACESFilmicToneMapping, Sprite, SpriteMaterial,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // tekstur radial lembut untuk "bloom" palsu (cahaya layar) dan debu
 function glowTex(rgb: string) {
@@ -349,6 +350,29 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   scene.add(dust);
   const floorLight = new SpotLight(0x9fb0c8, 11, 9, 1.05, 0.8, 1.0); floorLight.position.set(0, 3.6, 1.6); floorLight.target.position.set(0, 0, 0.6); scene.add(floorLight, floorLight.target);
   const rim = new PointLight(new Color(accent), 7, 6, 1.3); rim.position.set(-1.3, 1.6, 1.3); scene.add(rim);
+
+  // gabungkan semua mesh statis per material jadi satu (ratusan draw call -> belasan)
+  {
+    scene.updateMatrixWorld(true);
+    const skip = new Set<object>(leds);
+    fig.traverse((o) => skip.add(o));
+    const groups = new Map<string, { mat: Mesh["material"]; geos: BufferGeometry[]; meshes: Mesh[] }>();
+    scene.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh || skip.has(m) || Array.isArray(m.material) || (m.material as MeshBasicMaterial).map) return;
+      const g = m.geometry; if (!g.index || !g.attributes.uv || !g.attributes.normal) return;
+      const key = (m.material as MeshBasicMaterial).uuid;
+      const e = groups.get(key) ?? { mat: m.material, geos: [], meshes: [] };
+      e.geos.push(g.clone().applyMatrix4(m.matrixWorld)); e.meshes.push(m); groups.set(key, e);
+    });
+    groups.forEach((e) => {
+      if (e.meshes.length < 2) { e.geos.forEach((g) => g.dispose()); return; }
+      const merged = mergeGeometries(e.geos, false); e.geos.forEach((g) => g.dispose());
+      if (!merged) return;
+      const mm = new Mesh(merged, e.mat); mm.castShadow = true; mm.receiveShadow = true; scene.add(mm);
+      e.meshes.forEach((m) => { m.parent?.remove(m); m.geometry.dispose(); });
+    });
+  }
 
   const resize = () => {
     const w = innerWidth, h = innerHeight;
