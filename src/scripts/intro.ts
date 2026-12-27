@@ -78,7 +78,7 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
   const g = c.getContext("2d")!; g.scale(1.5, 1.5);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
-  let shown = lines.length - 2, chars = 0, wait = 0, lastBlink = -1;
+  let shown = lines.length - 2, chars = 0, wait = 0, lastBlink = -1, wave: Uint8Array | null = null;
   const draw = () => {
     g.fillStyle = "#020302"; g.fillRect(0, 0, 820, 320);
     g.fillStyle = "#1b1b1b"; g.fillRect(0, 0, 820, 30);
@@ -94,12 +94,24 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
       else { g.fillStyle = /DROP|level":1[0-9]|ERROR=[1-9]/.test(t) ? "#ff5a5f" : /PASS|OK created| open |^\[\+\]/.test(t) ? "#b9f5c4" : /^\[i\]/.test(t) ? "#ff8a8f" : "#c8c8c8"; g.fillText(t, 14, y); }
     }
     if (shown >= lines.length - 1 && Math.floor(performance.now() / 500) % 2) { const last = lines[lines.length - 1]!; g.fillStyle = "#f4f4f4"; g.fillRect(14 + g.measureText(last).width, 58 + (lines.length - 1) * 30 - 17, 11, 21); }
+    if (wave) { // gelombang suara transmisi (data asli dari audio yang diputar)
+      const X = 560, Y = 44, BW = 246, BH = 104;
+      g.fillStyle = "rgba(2,3,2,.92)"; g.fillRect(X, Y, BW, BH); g.strokeStyle = "rgba(229,35,45,.55)"; g.lineWidth = 1; g.strokeRect(X + 0.5, Y + 0.5, BW - 1, BH - 1);
+      g.font = "600 12px 'JetBrains Mono', monospace"; g.fillStyle = accent; g.fillText("● RX  voice/transmission", X + 8, Y + 16);
+      g.strokeStyle = "rgba(255,255,255,.08)"; g.beginPath(); g.moveTo(X + 6, Y + 62); g.lineTo(X + BW - 6, Y + 62); g.stroke();
+      g.strokeStyle = accent; g.lineWidth = 2; g.beginPath();
+      const n = wave.length, step = Math.max(1, Math.floor(n / 120));
+      for (let k = 0, j = 0; k < n; k += step, j++) { const x = X + 6 + (k / n) * (BW - 12), y = Y + 62 + ((wave[k]! - 128) / 128) * 36; if (j) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.stroke();
+    }
     tex.needsUpdate = true;
   };
   draw();
   return {
     tex,
+    setWave(d: Uint8Array | null) { if (!d && !wave) return; wave = d; if (!d) draw(); },
     step(): boolean {
+      if (wave) { draw(); }
       if (shown >= lines.length - 1) { const blink = Math.floor(performance.now() / 500) % 2; if (blink !== lastBlink) { lastBlink = blink; draw(); } if (++wait < 60) return false; wait = 0; shown = 0; chars = 0; }
       chars += 3;
       if (chars >= (lines[shown]?.length ?? 0)) { shown++; chars = 0; }
@@ -185,11 +197,12 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const haloTex = glowTex("190,215,255");
   const mons = new Group();
   const angles = [0.62, 0, -0.62], W = 1.12, H = 0.6;
+  const glassMats: MeshBasicMaterial[] = [], monWorld: Vector3[] = [];
   screens.forEach((s, i) => {
     const m = new Group();
     const frame = new Mesh(new BoxGeometry(W + 0.05, H + 0.05, 0.035), dark);
     const glass = new Mesh(new PlaneGeometry(W, H), new MeshBasicMaterial({ map: s.tex, toneMapped: false }));
-    glass.position.z = 0.022;
+    glass.position.z = 0.022; glassMats.push(glass.material as MeshBasicMaterial);
     const stand = new Group();
     const post = new Mesh(new BoxGeometry(0.05, 0.36, 0.03), dark); post.position.set(0, -0.31, -0.07); stand.add(post);
     const neck = new Mesh(new BoxGeometry(0.11, 0.08, 0.03), dark); neck.position.set(0, -0.08, -0.045); stand.add(neck);
@@ -211,7 +224,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     const a = angles[i]!;
     const half = W / 2 + 0.03, sx = Math.sign(-a);
     m.position.set(a === 0 ? 0 : sx * (half + half * Math.cos(a)), 1.28, -0.62 + (a === 0 ? 0 : half * Math.sin(Math.abs(a))));
-    m.rotation.y = a;
+    m.rotation.y = a; monWorld.push(m.position.clone());
     mons.add(m);
   });
   scene.add(mons);
@@ -456,7 +469,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
 
   const edge = new Vector3();
   let tapSide = 0, kbFlash = -1; const tapAt = [-1, -1];
-  let fpsT = 0, fpsN = 0, degraded = false;
+  let fpsT = 0, fpsN = 0, degraded = false, focusIdx = -1, focusAmt = 0; const focusPt = new Vector3(); const lookNow = new Vector3();
   const loop = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; acc += dt;
     if (acc > 0.05) { acc = 0; edge.set(0, 0.79, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); screens.forEach((s, k) => { const typed = s.step(); if (typed && k === 1) { tapSide ^= 1; tapAt[tapSide] = t; kbFlash = t; } }); }
@@ -482,8 +495,13 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
       camera.lookAt(look.x, look.y + (1.28 - look.y) * e, look.z);
       if (k >= 1) { finish(); return; }
     } else {
-      camera.position.set(start.x + Math.sin(t * 0.25) * 0.12, start.y + Math.sin(t * 0.4) * 0.04, start.z);
-      camera.lookAt(look);
+      // sorot monitor yang sedang disebut suara: monitor lain meredup, kamera bergeser pelan ke arahnya
+      focusAmt += ((focusIdx >= 0 ? 1 : 0) - focusAmt) * Math.min(1, dt * 3);
+      if (focusIdx >= 0) focusPt.copy(monWorld[focusIdx]!).add(mons.position);
+      glassMats.forEach((gm, k) => { const v = 1 - (k === focusIdx ? 0 : 0.6) * focusAmt; gm.color.setScalar(v); });
+      camera.position.set(start.x + Math.sin(t * 0.25) * 0.12 + focusPt.x * 0.22 * focusAmt, start.y + Math.sin(t * 0.4) * 0.04, start.z - 0.25 * focusAmt);
+      lookNow.copy(look).lerp(focusPt.set(focusPt.x, 1.2, focusPt.z), 0.35 * focusAmt);
+      camera.lookAt(lookNow);
     }
     if (!degraded && t > 0.5) { fpsT += dt; fpsN++; if (fpsT > 2) { if (fpsN / fpsT < 40) { degraded = true; dpr = 1; renderer.setPixelRatio(1); resize(); renderer.shadowMap.enabled = false; scene.traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && "needsUpdate" in m) m.needsUpdate = true; }); } else degraded = true; } }
     renderer.render(scene, camera);
@@ -502,7 +520,9 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     }, 900);
   }
   return {
-    enter() { if (!zoom && !done) zoom = { t0: performance.now(), from: camera.position.clone(), fov0: camera.fov }; },
+    enter() { if (!zoom && !done) { focusIdx = -1; glassMats.forEach((gm) => gm.color.setScalar(1)); screens[1]!.setWave(null); zoom = { t0: performance.now(), from: camera.position.clone(), fov0: camera.fov }; } },
+    focus(i: number) { focusIdx = i; },
+    wave(d: Uint8Array | null) { screens[1]!.setWave(d); },
     skip: finish,
   };
 }

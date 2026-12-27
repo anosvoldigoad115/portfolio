@@ -801,3 +801,4 @@ h1 { overflow-wrap: anywhere; }
 .intro-ui { padding-bottom: 4vh; }
 .intro-enter.paused { animation: none; background: rgba(229,35,45,.12); color: #fff; border-color: #e5232d; cursor: pointer; }
 .intro-enter.live { cursor: pointer; }
+.intro.short .intro-ui, .intro.short .intro-hint { opacity: 0; }

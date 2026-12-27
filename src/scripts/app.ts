@@ -136,7 +136,7 @@ const COMMANDS: Record<string, Cmd> = {
     print(`<span class="hi"># ${esc(p.title)}</span>\n${esc(p.summary)}\n\nstack: ${esc(p.stack.join(", "))}\n${p.metrics.map(([k, v]) => `  ${esc(k)}: ${esc(v ?? t("na"))}`).join("\n")}`);
     print(`<a href="${esc(p.url)}">${esc(t("to_case"))}</a>`);
   } },
-  intro: { d: "c_intro", f: () => { try { sessionStorage.removeItem("pf:intro"); } catch { /* */ } location.href = D.home; } },
+  intro: { d: "c_intro", f: () => { try { sessionStorage.removeItem("pf:intro"); sessionStorage.setItem("pf:intro-replay", "1"); } catch { /* */ } location.href = D.home; } },
   motd: { hidden: true, f: () => print(`<span class="hi">motd:</span> ${esc(D.motd[Math.floor(Math.random() * D.motd.length)] ?? "")}`) },
   skills: { d: "c_skills", f: () => Object.entries(D.skills).forEach(([g, l]) => print(`<span class="hi">${esc(g)}</span>\n  ${l.map((s) => esc(s.name)).join(" · ")}`)) },
   open: { d: "c_open", f: (a) => {
@@ -426,20 +426,25 @@ void gitlog();
 {
   const ov = $<HTMLDivElement>("#intro");
   const cv = $<HTMLCanvasElement>("#intro-cv");
-  let seen = false;
-  try { seen = sessionStorage.getItem("pf:intro") === "1"; } catch { /* */ }
+  let seen = false, returning = false;
+  try {
+    seen = sessionStorage.getItem("pf:intro") === "1";
+    // pernah menonton versi penuh (tab lain / hari lain) -> versi pendek: handshake SSH lalu masuk, tanpa suara
+    returning = localStorage.getItem("pf:intro-full") === "1" && sessionStorage.getItem("pf:intro-replay") !== "1";
+    sessionStorage.removeItem("pf:intro-replay");
+  } catch { /* */ }
   const lp = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   if (ov && cv && !seen && !reduced && !lp) {
     ov.hidden = false;
     document.body.style.overflow = "hidden";
     const close = () => {
-      try { sessionStorage.setItem("pf:intro", "1"); } catch { /* */ }
+      try { sessionStorage.setItem("pf:intro", "1"); if (txStarted) localStorage.setItem("pf:intro-full", "1"); } catch { /* */ }
       stopTx(false);
       ov.classList.add("out"); document.body.style.overflow = "";
       setTimeout(() => ov.remove(), 900);
       removeEventListener("keydown", onKey);
     };
-    let ctl: { enter(): void; skip(): void } | null = null;
+    let ctl: { enter(): void; skip(): void; focus(i: number): void; wave(d: Uint8Array | null): void } | null = null;
     // handshake SSH singkat sebelum zoom (randomart = algoritma "drunken bishop" OpenSSH, dari byte acak)
     let entering = false;
     const randomart = () => {
@@ -480,6 +485,7 @@ void gitlog();
     const sub = $("#intro-subtitle"), enterBtn = $<HTMLButtonElement>("#intro-enter");
     let audio: HTMLAudioElement | null = null, cue = -1, raf = 0, txStarted = false, silentT0 = 0, running = false;
     // jam transmisi: waktu audio kalau bersuara, atau jam virtual kalau browser memblokir suara (subtitle tetap jalan)
+    let analyser: AnalyserNode | null = null; const waveBuf = new Uint8Array(1024);
     const clock = () => (audio ? audio.currentTime : silentT0 ? (performance.now() - silentT0) / 1000 : 0);
     const subLoop = () => {
       if (!running || !sub) return;
@@ -487,6 +493,9 @@ void gitlog();
       // handshake dimulai ~1,6 dtk sebelum "Access granted" supaya baris ACCESS GRANTED muncul tepat bersamaan
       if (!entering && t >= GRANT_AT - 1.6) enter(true);
       for (let k = 0; k < CUES.length; k++) if (t >= CUES[k]![0]) i = k;
+      // "Logs." -> monitor tengah, "Pipelines." -> kanan (dbt), "Detections." -> kiri (Wazuh)
+      ctl?.focus(t >= 14.75 && t < 16.4 ? 1 : t >= 16.4 && t < 18.0 ? 2 : t >= 18.0 && t < 19.95 ? 0 : -1);
+      if (analyser && audio && !audio.paused) { analyser.getByteTimeDomainData(waveBuf); ctl?.wave(waveBuf); }
       if (i >= 0) {
         const [t0, txt] = CUES[i]!; const n = Math.min(txt.length, Math.ceil((t - t0) * 28));
         if (i !== cue || sub.dataset.n !== String(n)) { sub.innerHTML = `<span class="p">&gt;</span> ${esc(txt.slice(0, n))}<span class="c">_</span>`; sub.dataset.n = String(n); cue = i; }
@@ -494,7 +503,7 @@ void gitlog();
       raf = requestAnimationFrame(subLoop);
     };
     const stopTx = (fade = true) => {
-      running = false; cancelAnimationFrame(raf); ov.classList.remove("tx");
+      running = false; cancelAnimationFrame(raf); ov.classList.remove("tx"); ctl?.wave(null); ctl?.focus(-1);
       if (!audio) return; const a = audio; audio = null;
       if (!fade) { a.pause(); return; }
       const v0 = a.volume, t0 = performance.now();
@@ -502,8 +511,15 @@ void gitlog();
       step();
     };
     const onEnded = () => { stopTx(false); if (!entering) setTimeout(() => enter(), 700); };
-    const playFrom = (at: number) => {
+    const playFrom = (at: number, gesture = false) => {
       const a = new Audio("/audio/transmission.mp3"); a.volume = 0.9; a.currentTime = at;
+      // analyser untuk gelombang suara: hanya saat ada klik (AudioContext tanpa klik = suara bisa senyap)
+      if (gesture && "AudioContext" in window) {
+        try {
+          const ac = new AudioContext(); const src = ac.createMediaElementSource(a);
+          analyser = ac.createAnalyser(); analyser.fftSize = 1024; src.connect(analyser); analyser.connect(ac.destination); void ac.resume();
+        } catch { analyser = null; }
+      }
       return a.play().then(() => { audio = a; a.addEventListener("ended", onEnded); return true; }).catch(() => false);
     };
     const run = () => { running = true; cue = -1; ov.classList.add("tx"); cancelAnimationFrame(raf); subLoop(); };
@@ -514,13 +530,13 @@ void gitlog();
     const begin = (silentFallback: boolean) => {
       if (txStarted || entering) return;
       txStarted = true;
-      void playFrom(0).then((ok) => {
+      void playFrom(0, silentFallback).then((ok) => {
         if (entering) return;
         if (!ok) { if (!silentFallback) { txStarted = false; return; } silentT0 = performance.now(); }
         setBtn("[ receiving transmission ]", true); run();
       });
     };
-    begin(false);
+    if (!returning) begin(false);
     // selama transmisi: klik = jeda, klik lagi = lanjut (subtitle & "Access granted" ikut berhenti)
     let paused = false, pausedAt = 0;
     const togglePause = () => {
@@ -545,6 +561,7 @@ void gitlog();
       .then(({ startIntro }) => {
         const acc = getComputedStyle(root).getPropertyValue("--acc").trim() || "#e5232d";
         ctl = startIntro(cv, { accent: acc, onDone: close });
+        if (returning) { ov.classList.add("short"); setTimeout(() => enter(), 450); }
         const st = $("#intro-status"); if (st) st.innerHTML = "&gt; connection established. welcome, visitor";
       })
       .catch((e) => { console.warn("intro off:", e); close(); });
