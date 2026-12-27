@@ -134,6 +134,10 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
       rg.fillStyle = Math.random() < 0.12 ? "#ffe3e4" : accent; rg.fillText(ch, x, y);
       drops[i] = y > cutY && Math.random() > 0.95 ? 0 : d + 1;
     });
+    // pudar halus ~80 px di atas batas (papan meja), lalu bersih di bawahnya
+    const fade = rg.createLinearGradient(0, cutY - 80, 0, cutY);
+    fade.addColorStop(0, "rgba(4,4,5,0)"); fade.addColorStop(1, "rgba(4,4,5,1)");
+    rg.fillStyle = fade; rg.fillRect(0, cutY - 80, rain.width, 80);
     rg.fillStyle = "#040405"; rg.fillRect(0, cutY, rain.width, rain.height - cutY);
   };
   scene.fog = new Fog(0x040405, 5, 14);
@@ -155,7 +159,12 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   tg.fillStyle = "#2c2d33"; tg.fillRect(4, 4, 248, 3); tg.fillRect(4, 4, 3, 248);
   tg.fillStyle = "#0a0a0c"; for (let y = 40; y < 220; y += 12) for (let x = 40; x < 220; x += 12) { tg.beginPath(); tg.arc(x, y, 3, 0, 7); tg.fill(); }
   const tileTex = new CanvasTexture(tc); tileTex.colorSpace = SRGBColorSpace; tileTex.wrapS = tileTex.wrapT = RepeatWrapping; tileTex.repeat.set(50, 50); tileTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const floor = new Mesh(new PlaneGeometry(30, 30), new MeshStandardMaterial({ map: tileTex, color: 0xd0d0d8, roughness: 0.5, metalness: 0.35 }));
+  // lantai memudar jadi tembus pandang di belakang rak, supaya hujan karakter di belakang adegan terlihat turun sampai setinggi meja
+  const fc = document.createElement("canvas"); fc.width = fc.height = 1024; const fgc = fc.getContext("2d")!;
+  const fgr = fgc.createRadialGradient(512, 512, 0, 512, 512, 512); // 1024 px = 30 m; 2,6 m -> 4,2 m dari tengah
+  fgr.addColorStop(0, "#fff"); fgr.addColorStop(2.6 / 15, "#fff"); fgr.addColorStop(4.2 / 15, "#000"); fgr.addColorStop(1, "#000");
+  fgc.fillStyle = fgr; fgc.fillRect(0, 0, 1024, 1024);
+  const floor = new Mesh(new PlaneGeometry(30, 30), new MeshStandardMaterial({ map: tileTex, color: 0xd0d0d8, roughness: 0.5, metalness: 0.35, alphaMap: new CanvasTexture(fc), transparent: true }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
   const dark = new MeshStandardMaterial({ color: 0x111113, roughness: 0.9, metalness: 0.1 });
@@ -407,7 +416,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   let fpsT = 0, fpsN = 0, degraded = false;
   const loop = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; acc += dt;
-    if (acc > 0.05) { acc = 0; edge.set(0, 0.73, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); screens.forEach((s, k) => { const typed = s.step(); if (typed && k === 1) { tapSide ^= 1; tapAt[tapSide] = t; kbFlash = t; } }); }
+    if (acc > 0.05) { acc = 0; edge.set(0, 0.79, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); screens.forEach((s, k) => { const typed = s.step(); if (typed && k === 1) { tapSide ^= 1; tapAt[tapSide] = t; kbFlash = t; } }); }
     glow.intensity = 2.1 + Math.sin(t * 9) * 0.08 + Math.random() * 0.06;
     dust.rotation.y = t * 0.02; dust.position.y = Math.sin(t * 0.3) * 0.03;
     hood.rotation.z = Math.sin(t * 0.6) * 0.015;
