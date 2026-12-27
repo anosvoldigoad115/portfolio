@@ -8,6 +8,7 @@ import {
   GridHelper, AmbientLight, PointLight, SpotLight, CanvasTexture, Vector3, Vector2, SRGBColorSpace,
   LatheGeometry, CapsuleGeometry, TubeGeometry, CatmullRomCurve3, TorusGeometry, Points, PointsMaterial, BufferGeometry, BufferAttribute,
   AdditiveBlending, PCFSoftShadowMap, ACESFilmicToneMapping, Sprite, SpriteMaterial,
+  DoubleSide, ConeGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
@@ -378,6 +379,20 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const plug = new Mesh(new BoxGeometry(0.018, 0.007, 0.016), new MeshStandardMaterial({ color: 0xb8b8c0, metalness: 0.9, roughness: 0.2 })); plug.position.x = 0.039; usb.add(plug);
   const usbLed = new Mesh(new PlaneGeometry(0.006, 0.006), new MeshBasicMaterial({ color: new Color(accent).getHex(), toneMapped: false })); usbLed.rotation.x = -Math.PI / 2; usbLed.position.set(-0.018, 0.0065, 0); usb.add(usbLed); leds.push(usbLed);
   usb.position.set(-0.42, 0.796, 0.1); usb.rotation.y = 0.5; scene.add(usb);
+  // mug "sudo" di kanan meja (teks dari kanvas, menghadap kamera)
+  const mc = document.createElement("canvas"); mc.width = 512; mc.height = 128; const mg = mc.getContext("2d")!;
+  mg.fillStyle = "#121214"; mg.fillRect(0, 0, 512, 128);
+  mg.font = "700 46px 'JetBrains Mono', monospace"; mg.textBaseline = "middle"; mg.textAlign = "left";
+  // teks di tengah kanvas (u = 0,5); badan diputar PI supaya bagian itu menghadap kamera
+  mg.fillStyle = "#e5232d"; mg.fillText("$", 180, 66); mg.fillStyle = "#ece8e4"; mg.fillText("sudo", 216, 66);
+  const mugTex = new CanvasTexture(mc); mugTex.colorSpace = SRGBColorSpace;
+  const mug = new Group();
+  const mugBody = new Mesh(new CylinderGeometry(0.042, 0.04, 0.095, 28, 1, true), new MeshStandardMaterial({ map: mugTex, roughness: 0.35, side: DoubleSide }));
+  mugBody.rotation.y = Math.PI; mug.add(mugBody);
+  const mugBottom = new Mesh(new CylinderGeometry(0.04, 0.04, 0.006, 28), new MeshStandardMaterial({ color: 0x121214, roughness: 0.4 })); mugBottom.position.y = -0.045; mug.add(mugBottom);
+  const coffee = new Mesh(new CylinderGeometry(0.038, 0.038, 0.004, 28), new MeshStandardMaterial({ color: 0x1b0f08, roughness: 0.15 })); coffee.position.y = 0.035; mug.add(coffee);
+  const handle = new Mesh(new TorusGeometry(0.024, 0.007, 8, 18, Math.PI), new MeshStandardMaterial({ color: 0x121214, roughness: 0.35 })); handle.rotation.z = -Math.PI / 2; handle.position.x = 0.043; mug.add(handle);
+  mug.position.set(0.72, 0.79 + 0.048, -0.06); mug.rotation.y = -0.2; scene.add(mug);
 
   // ubin lantai berventilasi yang menyala (cold aisle) di depan kedua rak
   const ventMat = new MeshBasicMaterial({ map: tileTex, color: 0x6fa8ff, transparent: true, opacity: 0.55, toneMapped: false, depthWrite: false });
