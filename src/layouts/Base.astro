@@ -30,7 +30,7 @@ const ld = jsonLd ?? {
 const ldJson = JSON.stringify(ld).replace(/</g, "\\u003c");
 ---
 <!doctype html>
-<html lang={lang} data-theme="signal">
+<html lang={lang} data-theme="signal" style="background:#080808">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -39,6 +39,7 @@ const ldJson = JSON.stringify(ld).replace(/</g, "\\u003c");
     <meta name="description" content={description} />
     <meta name="author" content={profile.name} />
     <meta name="theme-color" content="#080808" />
+    <meta name="color-scheme" content="dark" />
     <link rel="canonical" href={canonical} />
     {LANGS.map((l) => <link rel="alternate" hreflang={l} href={new URL(localePath(l, path), site).href} />)}
     <link rel="alternate" hreflang="x-default" href={new URL(path, site).href} />

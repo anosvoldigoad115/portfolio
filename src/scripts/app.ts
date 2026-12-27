@@ -366,6 +366,19 @@ async function gitlog() {
 function initObservers() {
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach((el) => (reduced ? el.classList.add("in") : io.observe(el)));
+  // animasi muncul saat scroll: hanya elemen yang belum terlihat saat halaman dibuka (tanpa kedip konten di layar pertama)
+  if (!reduced) {
+    const sel = ".about-main > *, .proj, .skill, .legend, .certs > *, .log li, .gitlog, .trace-grid > *, .contact > *";
+    const vh = innerHeight;
+    const parents = new Map<Element, number>();
+    const ro = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("rv-in"); ro.unobserve(e.target); } }), { threshold: 0.08, rootMargin: "0px 0px -6% 0px" });
+    document.querySelectorAll<HTMLElement>(sel).forEach((el) => {
+      if (el.getBoundingClientRect().top < vh) return;
+      const par = el.parentElement!; const i = parents.get(par) ?? 0; parents.set(par, i + 1);
+      el.style.setProperty("--rv-d", `${Math.min(i, 10) * 45}ms`);
+      el.classList.add("rv"); ro.observe(el);
+    });
+  }
   const sb = $("#sb-section");
   if (!sb || !$("#top")) return;
   const names: Record<string, string> = { top: "~/", about: "~/whoami", projects: "~/projects", skills: "~/skills", certs: "/etc/certs", log: "/var/log/career", trace: "/proc/self", contact: "~/contact" };

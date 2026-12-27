@@ -766,3 +766,32 @@ h1 { overflow-wrap: anywhere; }
 .dossier .redact.open { background: rgba(184,29,36,.12); color: #8f1219; }
 .dossier .dz-foot { color: var(--ink-2); text-align: right; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
 :root[data-theme="paper"] .dossier { box-shadow: 0 12px 26px rgba(0,0,0,.22); }
+
+/* ---------- animasi muncul saat scroll ---------- */
+.rv { opacity: 0; transform: translateY(16px); transition: opacity .55s ease var(--rv-d, 0ms), transform .6s cubic-bezier(.2,.7,.2,1) var(--rv-d, 0ms); }
+.rv.rv-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; clip-path: none; } }
+@media print { .rv { opacity: 1 !important; transform: none !important; clip-path: none !important; } }
+
+/* ---------- kartu project: cuplikan terminal saat hover ---------- */
+.proj { overflow: hidden; }
+.proj-term { position: absolute; left: 0; right: 0; bottom: 44px; margin: 0; padding: 12px 26px 14px; min-height: 118px; background: rgba(6,6,6,.96); border-top: 1px solid rgba(var(--acc-rgb), .5); font: 12px/1.6 var(--mono, "JetBrains Mono", monospace); color: var(--dim); white-space: pre; overflow: hidden; pointer-events: none; transform: translateY(calc(100% + 44px)); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.proj-term::before { content: "● ● ●"; display: block; margin-bottom: 4px; font-size: 9px; letter-spacing: .2em; color: var(--faint); }
+.proj-term .l { display: block; width: 0; overflow: hidden; }
+.proj-term .l.cmd { color: var(--fg); }
+.proj-term .l.cmd::first-letter { color: var(--acc); }
+@media (hover: hover) and (pointer: fine) {
+  .proj:hover .proj-term, .proj:focus-within .proj-term { transform: none; }
+  .proj:hover .proj-term .l, .proj:focus-within .proj-term .l { animation: typeline .45s steps(28, end) forwards; animation-delay: calc(var(--k) * .38s + .2s); }
+}
+@media (hover: none), (pointer: coarse) { .proj-term { display: none; } }
+@keyframes typeline { to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .proj-term .l { width: auto; animation: none !important; } }
+
+/* ---------- transisi antar halaman (View Transitions lintas dokumen; browser lama = navigasi biasa) ---------- */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: vt-out .22s ease both; }
+::view-transition-new(root) { animation: vt-in .32s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes vt-out { to { opacity: 0; filter: brightness(.6); } }
+@keyframes vt-in { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none; } }

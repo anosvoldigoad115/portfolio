@@ -5,6 +5,13 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = useT(lang);
 const kinds = ["all", ...new Set(projects.map((p) => p.kind))];
+// cuplikan terminal saat kursor di atas kartu: perintah nyata dari tiap project, tanpa angka hasil yang belum diukur
+const preview: Record<string, string[]> = {
+  "soc-lab": ["$ systemctl is-active wazuh-manager", "active", "$ ./atomic.sh T1110.001   # ssh brute force", "$ tail -f alerts.json | jq -c '.rule.description'", "> \"sshd: brute force attempt\""],
+  "harga-pangan": ["$ python extract.py --date today", "$ dbt build -s +fct_harga", "  PASS not_null_price", "  PASS unique_date_region", "$ psql -c 'select max(date) from fct_harga'"],
+  homelab: ["$ vagrant up", "$ ansible-playbook site.yml --diff", "$ wg show wg0 latest-handshakes", "$ restic snapshots --latest 1", "> backup verified"],
+  scraper: ["$ scrapy crawl listings -O out.jsonl", "# work in progress"],
+};
 ---
 <section id="projects" class="block">
   <h2 class="sec"><span class="num">01</span> ls ~/projects</h2>
@@ -21,6 +28,7 @@ const kinds = ["all", ...new Set(projects.map((p) => p.kind))];
           {p.metrics.map(([k, v]) => <div><dt>{L(k, lang)}</dt><dd class:list={{ na: v == null }}>{v == null ? t("na") : L(v, lang)}</dd></div>)}
         </dl>
         <div class="tags">{p.stack.map((s) => <span>{s}</span>)}</div>
+        {preview[p.id] && <pre class="proj-term" aria-hidden="true">{preview[p.id]!.map((l, k) => <span class:list={["l", { cmd: l.startsWith("$") }]} style={`--k:${k}`}>{l}</span>)}</pre>}
         <div class="proj-links">
           {p.repo ? <a href={p.repo} target="_blank" rel="noopener">{t("source")} ↗</a> : <span class="off">{t("source_soon")}</span>}
           {p.demo && <a href={p.demo} target="_blank" rel="noopener">demo ↗</a>}
