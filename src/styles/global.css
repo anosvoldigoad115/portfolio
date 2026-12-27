@@ -663,7 +663,7 @@ h1 { overflow-wrap: anywhere; }
 .intro-ssh .granted { display: block; margin-top: 8px; color: #e5232d; font-size: 22px; letter-spacing: .3em; text-shadow: 0 0 12px rgba(229,35,45,.7); animation: granted .5s steps(2) 2; }
 .intro-ssh.fade { opacity: 0; }
 @keyframes granted { 50% { opacity: .2; } }
-@media (max-width: 560px) { .intro-ssh { font-size: 10.5px; bottom: 8vh; } }
+@media (max-width: 560px) { .intro-ssh { font-size: 10.5px; bottom: 8vh; box-sizing: border-box; min-width: 0; width: 92vw; max-width: 92vw; padding: 12px 12px; white-space: pre-wrap; overflow-wrap: anywhere; } .intro-ssh .granted { font-size: clamp(15px, 5.2vw, 20px); letter-spacing: .18em; text-align: center; } }
 
 /* intro bersih: quote kecil di atas, tombol di bawah, adegan di tengah bebas */
 .intro-top { position: absolute; z-index: 2; top: auto; bottom: 21vh; left: 0; right: 0; text-align: center; pointer-events: none; transition: opacity .4s; }
