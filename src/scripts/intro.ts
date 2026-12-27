@@ -329,8 +329,8 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     rack.position.set(x, 0, z); rack.rotation.y = rotY; scene.add(rack); return rack;
   };
   // dua rak di tiap sisi, simetris, menghadap sedikit ke tengah
-  makeRack(-2.3, -0.6, 0.38); makeRack(-2.62, -1.3, 0.38);
-  makeRack(2.3, -0.6, -0.38); makeRack(2.62, -1.3, -0.38);
+  makeRack(-2.3, -0.6, 0.38); makeRack(-1.9, -1.45, 0.3);
+  makeRack(2.3, -0.6, -0.38); makeRack(1.9, -1.45, -0.3);
 
 
   // PC tower di lantai kanan meja: kaca samping menghadap kamera, kipas RGB + GPU terlihat
@@ -357,7 +357,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const cols = [cm(0x26262c), cm(0x1e4fa8, 0.12), cm(0x26262c), cm(new Color(accent).getHex(), 0.18), cm(0xc9a227, 0.1), cm(0x26262c), cm(0x1e4fa8, 0.12), cm(0x3a3a42)];
   const cable = (pts: number[][], mat: MeshStandardMaterial, r = 0.011) => {
     const c = new CatmullRomCurve3(pts.map(([a, b, cz]) => new Vector3(a, b, cz)));
-    const m = new Mesh(new TubeGeometry(c, 56, r, 6), mat); m.receiveShadow = true; scene.add(m);
+    const m = new Mesh(new TubeGeometry(c, 28, r, 6), mat); m.receiveShadow = true; scene.add(m);
   };
   for (let k = 0; k < 8; k++) {
     const o = (k - 3.5) * 0.028, h = 0.25 + k * 0.07;
@@ -367,6 +367,99 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   for (let k = 0; k < 7; k++) {
     const x = -1.2 + k * 0.4;
     cable([[x, 0.77, -0.86], [x + 0.04, 0.45, -0.93], [x + 0.08 * (k % 2 ? 1 : -1), 0.015, -0.82], [x * 0.55, 0.015, -0.55]], cols[(k * 2) % cols.length]!, 0.009);
+  }
+  // 3b: jalur kabel tangga di langit-langit + kabel menjuntai ke atap rak
+  {
+    const rails = [-1, 1].map((sz) => { const m = new Mesh(new BoxGeometry(4.9, 0.03, 0.02), metal); m.position.set(0, 2.62, -1.05 + sz * 0.11); return m; });
+    rails.forEach((m) => scene.add(m));
+    for (let k = 0; k < 20; k++) { const r = new Mesh(new BoxGeometry(0.02, 0.02, 0.22), metal); r.position.set(-2.4 + k * 0.25, 2.62, -1.05); scene.add(r); }
+    for (const [rx, rz] of [[-2.3, -0.6], [-1.9, -1.45], [2.3, -0.6], [1.9, -1.45]] as const) {
+      for (let k = 0; k < 3; k++) {
+        const o = (k - 1) * 0.06;
+        cable([[rx * 0.92 + o, 2.62, -1.05 + o], [rx * 0.97 + o, 2.35 - k * 0.05, (rz - 1.05) / 2], [rx + o * 0.5, 1.92, rz]], cols[(k * 3 + (rx > 0 ? 1 : 0)) % cols.length]!, 0.01);
+      }
+    }
+    // kabel kendur yang menggantung di antara rak
+    for (let k = 0; k < 4; k++) { const x0 = -2.2 + k * 1.1; cable([[x0, 2.6, -1.0], [x0 + 0.55, 2.38 - (k % 2) * 0.06, -1.02], [x0 + 1.1, 2.6, -1.0]], cols[(k * 2 + 1) % cols.length]!, 0.008); }
+  }
+
+  // 1: dinding investigasi (papan gabus, kertas, foto, catatan, benang merah) — isi dari lab sendiri
+  {
+    const bc = document.createElement("canvas"); bc.width = 1024; bc.height = 620; const b = bc.getContext("2d")!;
+    const cg = b.createLinearGradient(0, 0, 1024, 620); cg.addColorStop(0, "#7a5a36"); cg.addColorStop(1, "#5e4327"); b.fillStyle = cg; b.fillRect(0, 0, 1024, 620);
+    for (let k = 0; k < 2600; k++) { b.fillStyle = `rgba(${Math.random() < 0.5 ? "30,18,8" : "160,120,80"},${Math.random() * 0.25})`; b.fillRect(Math.random() * 1024, Math.random() * 620, 2, 2); }
+    b.strokeStyle = "#2a1c0e"; b.lineWidth = 18; b.strokeRect(9, 9, 1006, 602);
+    type Card = { x: number; y: number; w: number; h: number; r: number; bg: string; lines: string[]; fg?: string };
+    const cards: Card[] = [
+      { x: 70, y: 60, w: 210, h: 150, r: -0.05, bg: "#efeae0", lines: ["NETWORK MAP", "10.10.10.0/24", "gw  .12  wg0", "mon .13", "svc .14"] },
+      { x: 360, y: 48, w: 190, h: 120, r: 0.04, bg: "#f6f1e6", lines: ["T1110.001", "ssh brute force", "rule: sshd"] },
+      { x: 640, y: 70, w: 230, h: 140, r: -0.03, bg: "#efeae0", lines: ["dbt build", "fct_harga", "PASS not_null", "PASS unique"] },
+      { x: 110, y: 330, w: 200, h: 140, r: 0.06, bg: "#f6f1e6", lines: ["egress test", "nft drop :4444", "post-mortem #3"] },
+      { x: 420, y: 300, w: 150, h: 150, r: -0.07, bg: "#d9d4ca", lines: [] },
+      { x: 680, y: 330, w: 220, h: 130, r: 0.05, bg: "#efeae0", lines: ["T1059.004", "unix shell", "detected?  ?"] },
+    ];
+    const notes = [[300, 220, "#f2d64b", "who?"], [560, 210, "#f29f4b", "MTTD?"], [860, 250, "#f2d64b", "restic ok"], [320, 500, "#9fe07a", "assume breach"]] as const;
+    const pins: [number, number][] = [];
+    for (const c of cards) {
+      b.save(); b.translate(c.x + c.w / 2, c.y + c.h / 2); b.rotate(c.r);
+      b.fillStyle = "rgba(0,0,0,.35)"; b.fillRect(-c.w / 2 + 6, -c.h / 2 + 8, c.w, c.h);
+      b.fillStyle = c.bg; b.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      if (!c.lines.length) { // "foto": siluet berhoodie generik
+        b.fillStyle = "#1a1a1c"; b.fillRect(-c.w / 2 + 12, -c.h / 2 + 12, c.w - 24, c.h - 40);
+        b.fillStyle = "#3a3a40"; b.beginPath(); b.arc(0, -8, 30, Math.PI, 0); b.lineTo(36, 40); b.lineTo(-36, 40); b.fill();
+        b.fillStyle = "#c0222a"; b.font = "700 16px 'JetBrains Mono', monospace"; b.textAlign = "center"; b.fillText("UNKNOWN", 0, c.h / 2 - 10); b.textAlign = "left";
+      } else {
+        b.fillStyle = "#1d1a15"; b.font = "700 19px 'Courier New', monospace";
+        c.lines.forEach((l, k) => { b.fillStyle = k === 0 ? "#8f1219" : "#1d1a15"; b.fillText(l, -c.w / 2 + 14, -c.h / 2 + 30 + k * 26); });
+      }
+      b.restore(); pins.push([c.x + c.w / 2, c.y + 10]);
+    }
+    for (const [x, y, col, txt] of notes) { b.save(); b.translate(x, y); b.rotate((x % 7 - 3) * 0.03); b.fillStyle = col; b.fillRect(-55, -40, 110, 80); b.fillStyle = "#2a2310"; b.font = "700 18px 'Courier New', monospace"; b.textAlign = "center"; b.fillText(txt, 0, 6); b.restore(); }
+    b.strokeStyle = "#c0141c"; b.lineWidth = 3; b.shadowColor = "rgba(0,0,0,.5)"; b.shadowBlur = 3; b.shadowOffsetY = 2;
+    for (const [a, c] of [[0, 1], [1, 2], [0, 3], [3, 4], [4, 5], [1, 4], [2, 5]] as const) { b.beginPath(); b.moveTo(pins[a]![0], pins[a]![1]); b.lineTo(pins[c]![0], pins[c]![1]); b.stroke(); }
+    b.shadowBlur = 0; b.shadowOffsetY = 0;
+    for (const [x, y] of pins) { b.fillStyle = "#e0262e"; b.beginPath(); b.arc(x, y, 7, 0, 7); b.fill(); b.fillStyle = "rgba(255,255,255,.6)"; b.beginPath(); b.arc(x - 2, y - 2, 2, 0, 7); b.fill(); }
+    const btex = new CanvasTexture(bc); btex.colorSpace = SRGBColorSpace; btex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    // foto di papan = foto profil situs (public/me.jpg), ditempel di kartu foto setelah gambarnya termuat
+    { const pc = cards.find((c) => !c.lines.length)!; const img = new Image();
+      img.onload = () => {
+        b.save(); b.translate(pc.x + pc.w / 2, pc.y + pc.h / 2); b.rotate(pc.r);
+        const pw = pc.w - 24, ph = pc.h - 40, sc = Math.max(pw / img.width, ph / img.height), sw = pw / sc, sh = ph / sc;
+        b.drawImage(img, (img.width - sw) / 2, (img.height - sh) * 0.25, sw, sh, -pc.w / 2 + 12, -pc.h / 2 + 12, pw, ph);
+        b.fillStyle = pc.bg; b.fillRect(-pc.w / 2, pc.h / 2 - 28, pc.w, 28);
+        b.fillStyle = "#c0222a"; b.font = "700 15px 'JetBrains Mono', monospace"; b.textAlign = "center"; b.fillText("SUBJECT", 0, pc.h / 2 - 10); b.textAlign = "left";
+        b.restore();
+        const [px, py] = pins[cards.indexOf(pc)]!; b.fillStyle = "#e0262e"; b.beginPath(); b.arc(px, py, 7, 0, 7); b.fill();
+        btex.needsUpdate = true;
+      };
+      img.src = "/me.jpg"; }
+    const board = new Mesh(new PlaneGeometry(1.5, 0.91), new MeshStandardMaterial({ map: btex, roughness: 0.95, emissive: 0xffffff, emissiveMap: btex, emissiveIntensity: 0.16 }));
+    board.position.set(0.3, 2.08, -1.55); scene.add(board);
+  }
+
+  // 2: jendela dengan kerai, lampu kota malam di baliknya
+  {
+    const wc = document.createElement("canvas"); wc.width = 512; wc.height = 560; const w = wc.getContext("2d")!;
+    const sky = w.createLinearGradient(0, 0, 0, 560); sky.addColorStop(0, "#05070f"); sky.addColorStop(1, "#1a1424"); w.fillStyle = sky; w.fillRect(0, 0, 512, 560);
+    for (let k = 0; k < 14; k++) { const bw = 30 + Math.random() * 60, bh = 160 + Math.random() * 320, bx = Math.random() * 512; w.fillStyle = "#07080c"; w.fillRect(bx, 560 - bh, bw, bh);
+      for (let y = 560 - bh + 8; y < 556; y += 12) for (let x = bx + 4; x < bx + bw - 4; x += 9) if (Math.random() < 0.28) { w.fillStyle = ["#ffcf7a", "#ffe9b8", "#9ec8ff", "#ff6a5a"][(Math.random() * 4) | 0]!; w.globalAlpha = 0.5 + Math.random() * 0.5; w.fillRect(x, y, 4, 5); w.globalAlpha = 1; } }
+    for (let k = 0; k < 40; k++) { const x = Math.random() * 512, y = 380 + Math.random() * 180, r = 6 + Math.random() * 14; const g = w.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, "rgba(255,190,120,.55)"); g.addColorStop(1, "rgba(255,190,120,0)"); w.fillStyle = g; w.fillRect(x - r, y - r, r * 2, r * 2); }
+    // bilah kerai: gelap dengan celah tipis tempat kota terlihat
+    for (let y = 0; y < 560; y += 28) { w.fillStyle = "rgba(10,10,13,.9)"; w.fillRect(0, y, 512, 19); w.fillStyle = "rgba(160,170,190,.12)"; w.fillRect(0, y + 17, 512, 2); }
+    w.fillStyle = "rgba(10,10,13,.95)"; w.fillRect(250, 0, 3, 560);
+    const wtex = new CanvasTexture(wc); wtex.colorSpace = SRGBColorSpace;
+    const win = new Mesh(new PlaneGeometry(0.86, 0.94), new MeshBasicMaterial({ map: wtex, toneMapped: false }));
+    win.position.set(-0.95, 2.1, -1.6); scene.add(win);
+    const wf = new Mesh(new BoxGeometry(0.94, 1.02, 0.03), dark); wf.position.set(-0.95, 2.1, -1.625); scene.add(wf);
+    const sill = new Mesh(new BoxGeometry(1.0, 0.03, 0.1), dark); sill.position.set(-0.95, 1.6, -1.57); scene.add(sill);
+  }
+
+  // 5: lampu gantung redup di atas meja (sesekali berkedip, ikut meredupkan lampu sorot lantai)
+  const lampMat = new MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false });
+  {
+    const cord = new Mesh(new CylinderGeometry(0.004, 0.004, 1.2, 6), dark); cord.position.set(-0.2, 2.95, 0.45); scene.add(cord);
+    const shade = new Mesh(new ConeGeometry(0.2, 0.17, 24, 1, true), new MeshStandardMaterial({ color: 0x18181b, roughness: 0.6, metalness: 0.4, side: DoubleSide })); shade.position.set(-0.2, 2.3, 0.45); scene.add(shade);
+    const bulb = new Mesh(new SphereGeometry(0.04, 14, 10), lampMat); bulb.position.set(-0.2, 2.24, 0.45); scene.add(bulb);
   }
   // tray kabel di lantai belakang meja
   const tray = new Mesh(new BoxGeometry(2.6, 0.04, 0.16), metal); tray.position.set(0, 0.02, -0.7); scene.add(tray);
@@ -486,6 +579,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     });
     hood.rotation.x = -0.3 + Math.sin(t * 2.2) * 0.025;
     kbMat.emissiveIntensity = 0.05 + Math.max(0, 1 - (t - kbFlash) / 0.08) * 0.3;
+    { const fl = Math.random() < 0.012 ? 0.25 : 1; floorLight.intensity = 16 * fl; lampMat.color.setScalar(fl < 1 ? 0.35 : 1); }
     body.rotation.z = Math.sin(t * 6) * 0.012;
     leds.forEach((l) => { if (Math.random() < 0.06) l.visible = !l.visible; });
     if (zoom) {

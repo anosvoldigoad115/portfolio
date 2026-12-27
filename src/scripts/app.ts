@@ -493,8 +493,6 @@ void gitlog();
       // handshake dimulai ~1,6 dtk sebelum "Access granted" supaya baris ACCESS GRANTED muncul tepat bersamaan
       if (!entering && t >= GRANT_AT - 1.6) enter(true);
       for (let k = 0; k < CUES.length; k++) if (t >= CUES[k]![0]) i = k;
-      // "Logs." -> monitor tengah, "Pipelines." -> kanan (dbt), "Detections." -> kiri (Wazuh)
-      ctl?.focus(t >= 14.75 && t < 16.4 ? 1 : t >= 16.4 && t < 18.0 ? 2 : t >= 18.0 && t < 19.95 ? 0 : -1);
       if (analyser && audio && !audio.paused) { analyser.getByteTimeDomainData(waveBuf); ctl?.wave(waveBuf); }
       if (i >= 0) {
         const [t0, txt] = CUES[i]!; const n = Math.min(txt.length, Math.ceil((t - t0) * 28));
