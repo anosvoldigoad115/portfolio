@@ -17,7 +17,7 @@ export function startScene(canvas: HTMLCanvasElement, { reduced = false, calm = 
     canvas.remove(); // tanpa WebGL: situs tetap jalan, hanya tanpa latar 3D
     return { setAccent() {} };
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.25 : 1.5)); // titik & garis tipis tidak butuh DPR 2
 
   const scene = new Scene();
   scene.fog = new Fog(0x0c0d0b, 9, 26);
@@ -141,8 +141,11 @@ export function startScene(canvas: HTMLCanvasElement, { reduced = false, calm = 
     root.position.y = sy * 2.2;
     renderer.render(scene, camera);
   }
+  // di luar hero latar hanya tersamar di balik blok konten: 30 fps cukup, hemat GPU/baterai
+  let skip = false;
   function tick(now: number) {
     if (!running) return;
+    if (scrollY > innerHeight * 0.9) { skip = !skip; if (skip) { requestAnimationFrame(tick); return; } }
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     frame(now, dt);

@@ -156,7 +156,7 @@ h1 {
 .sec::after { content: ""; flex: 1; height: 1px; background: var(--line); transform: translateY(-4px); }
 .sec .num { color: var(--acc); font-size: 13px; }
 main > section.block { background: linear-gradient(rgba(12,13,11,.0), rgba(12,13,11,.0)); }
-:root:not([data-theme="paper"]) main > .block { background: rgba(12, 13, 11, .78); backdrop-filter: blur(3px); }
+:root:not([data-theme="paper"]) main > .block { background: rgba(12, 13, 11, .88); } /* tanpa backdrop-filter: blur di atas kanvas 3D yang bergerak = mahal tiap frame */
 :root[data-theme="paper"] main > .block { background: rgba(241, 238, 228, .9); }
 
 .about-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 48px; }
@@ -300,9 +300,9 @@ main > section.block { background: linear-gradient(rgba(12,13,11,.0), rgba(12,13
 :root[data-theme="signal"] .scan::after {
   content: ""; position: absolute; left: 0; right: 0; height: 18vh; top: -20vh;
   background: linear-gradient(rgba(229,35,45,0), rgba(229,35,45,.035), rgba(229,35,45,0));
-  animation: sweep 7s linear infinite;
+  animation: sweep 7s linear infinite; will-change: transform;
 }
-@keyframes sweep { to { top: 110vh; } }
+@keyframes sweep { to { transform: translateY(130vh); } } /* transform, bukan top: tanpa layout ulang tiap frame */
 :root[data-theme="signal"] h1 { text-shadow: 1.5px 0 rgba(229,35,45,.55), -1.5px 0 rgba(120,200,255,.25); }
 :root[data-theme="signal"] .btn.primary { color: #fff; }
 :root[data-theme="signal"] .btn.primary:hover { color: #fff; box-shadow: 4px 4px 0 var(--fg); }
