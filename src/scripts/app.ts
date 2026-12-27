@@ -438,8 +438,8 @@ void gitlog();
       const fp = btoa(String.fromCharCode(...bytes)).replace(/=+$/, "").slice(0, 43);
       return { fp, art: ["+--[ED25519 256]--+", ...rows, "+----[SHA256]-----+"] };
     };
-    const enter = () => {
-      if (entering) return; entering = true; stopTx();
+    const enter = (keepVoice = false) => {
+      if (entering) return; entering = true; if (!keepVoice) stopTx();
       const box = document.createElement("pre"); box.className = "intro-ssh"; box.setAttribute("aria-hidden", "true"); ov.appendChild(box);
       ov.classList.add("ssh");
       const { fp, art } = randomart();
@@ -447,9 +447,11 @@ void gitlog();
       let i = 0;
       const tick = () => {
         if (i < lines.length) {
+          // tahan baris ACCESS GRANTED sampai suara benar-benar mengucapkannya
+          if (keepVoice && lines[i] === "__GRANTED__" && audio && audio.currentTime < GRANT_AT) { setTimeout(tick, 30); return; }
           const l = lines[i++]!;
           box.insertAdjacentHTML("beforeend", l === "__GRANTED__" ? `<b class="granted">ACCESS GRANTED</b>` : `${esc(l)}\n`);
-          setTimeout(tick, i <= 2 ? 160 : l === "__GRANTED__" ? 0 : 45);
+          setTimeout(tick, i <= 2 ? (keepVoice ? 120 : 160) : l === "__GRANTED__" ? 0 : keepVoice ? 30 : 45);
         } else setTimeout(() => { ov.classList.add("zoom"); box.classList.add("fade"); if (ctl) ctl.enter(); else close(); }, 520);
       };
       tick();
@@ -461,11 +463,14 @@ void gitlog();
       [16.4, "Pipelines."], [18.0, "Detections."], [19.95, "Measured..."], [21.38, "not guessed."],
       [23.9, "Access granted."], [26.35, "Look around."],
     ];
-    const txBtn = $<HTMLButtonElement>("#intro-tx"), sub = $("#intro-subtitle");
-    let audio: HTMLAudioElement | null = null, cue = -1, raf = 0;
+    const GRANT_AT = 23.9;
+    const sub = $("#intro-subtitle"), enterBtn = $<HTMLButtonElement>("#intro-enter");
+    let audio: HTMLAudioElement | null = null, cue = -1, raf = 0, txStarted = false;
     const subLoop = () => {
       if (!audio || !sub) return;
       const t = audio.currentTime; let i = -1;
+      // handshake dimulai ~1,6 dtk sebelum suara "Access granted" supaya baris ACCESS GRANTED muncul tepat bersamaan
+      if (!entering && t >= GRANT_AT - 1.6) enter(true);
       for (let k = 0; k < CUES.length; k++) if (t >= CUES[k]![0]) i = k;
       if (i >= 0) {
         const [t0, txt] = CUES[i]!; const n = Math.min(txt.length, Math.ceil((t - t0) * 28));
@@ -475,24 +480,30 @@ void gitlog();
     };
     const stopTx = (fade = true) => {
       if (!audio) return; const a = audio; audio = null; cancelAnimationFrame(raf);
-      ov.classList.remove("tx"); txBtn?.setAttribute("aria-pressed", "false"); if (txBtn) txBtn.textContent = "[ ▶ play transmission ]";
+      ov.classList.remove("tx");
       if (!fade) { a.pause(); return; }
       const v0 = a.volume, t0 = performance.now();
       const step = () => { const k = (performance.now() - t0) / 600; if (k >= 1) { a.pause(); return; } a.volume = v0 * (1 - k); requestAnimationFrame(step); };
       step();
     };
-    txBtn?.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (audio) return stopTx();
-      audio = new Audio("/audio/transmission.mp3"); audio.volume = 0.9; cue = -1;
-      audio.addEventListener("ended", () => { stopTx(false); $("#intro-enter")?.classList.add("ready"); });
-      void audio.play().then(() => { ov.classList.add("tx"); txBtn.setAttribute("aria-pressed", "true"); txBtn.textContent = "[ ■ stop ]"; subLoop(); }).catch(() => { audio = null; });
-    });
-    const onKey = (e: KeyboardEvent) => { if ((e.key === "Enter" || e.key === " ") && e.target === txBtn) return; if (e.key === "Escape") (ctl ? ctl.skip() : close()); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); } };
+    // Suara diputar otomatis kalau browser mengizinkan; kalau diblokir (umumnya kunjungan pertama),
+    // klik pertama = "connect" (putar transmisi), klik kedua atau akhir suara = masuk.
+    const startTx = (fromClick: boolean) => {
+      if (txStarted) return Promise.resolve(true);
+      const a = new Audio("/audio/transmission.mp3"); a.volume = 0.9;
+      return a.play().then(() => {
+        txStarted = true; audio = a; cue = -1; ov.classList.add("tx"); subLoop();
+        if (enterBtn) enterBtn.textContent = "[ click to enter ]";
+        a.addEventListener("ended", () => { stopTx(false); if (!entering) setTimeout(() => enter(), 700); });
+        return true;
+      }).catch(() => { if (fromClick) txStarted = true; return false; });
+    };
+    void startTx(false);
+    const connectOrEnter = () => { if (!txStarted && !entering) void startTx(true).then((ok) => { if (!ok) enter(); }); else enter(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") (ctl ? ctl.skip() : close()); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); connectOrEnter(); } };
     addEventListener("keydown", onKey);
-    $("#intro-enter")?.addEventListener("click", enter);
-    cv.addEventListener("click", enter);
-    $("#intro-skip")?.addEventListener("click", () => (ctl ? ctl.skip() : close()));
+    enterBtn?.addEventListener("click", connectOrEnter);
+    cv.addEventListener("click", connectOrEnter);
     $<HTMLButtonElement>("#intro-enter")?.focus();
     import("./intro")
       .then(({ startIntro }) => {

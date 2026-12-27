@@ -202,7 +202,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const kg = knit.getContext("2d")!; kg.fillStyle = "#808080"; kg.fillRect(0, 0, 128, 128);
   for (let y = 0; y < 128; y += 2) for (let x = 0; x < 128; x += 2) { const v = 110 + ((x + y * 3) % 8) * 6 + Math.random() * 40; kg.fillStyle = `rgb(${v},${v},${v})`; kg.fillRect(x, y, 2, 1); }
   const knitTex = new CanvasTexture(knit); knitTex.wrapS = knitTex.wrapT = RepeatWrapping; knitTex.repeat.set(10, 6);
-  const cloth = new MeshStandardMaterial({ color: 0x1c1c22, roughness: 0.85, metalness: 0, bumpMap: knitTex, bumpScale: 0.9 });
+  const cloth = new MeshStandardMaterial({ color: 0x26262e, roughness: 0.85, metalness: 0, bumpMap: knitTex, bumpScale: 0.9 });
   const folds = (geo: LatheGeometry, amp: number) => {
     const pos = geo.attributes.position!; const v = new Vector3();
     for (let i = 0; i < pos.count; i++) {
@@ -213,10 +213,29 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     geo.computeVertexNormals(); return geo;
   };
   const fig = new Group();
-  const bodyProfile = [[0, 0], [0.37, 0.0], [0.41, 0.16], [0.4, 0.42], [0.39, 0.62], [0.33, 0.74], [0.2, 0.81], [0.0, 0.83]].map(([x, y]) => new Vector2(x!, y!));
-  const body = new Mesh(folds(new LatheGeometry(bodyProfile, 48), 0.025), cloth); body.position.y = 0.66; body.scale.set(1.22, 1, 0.8); body.rotation.x = -0.12;
-  const hoodProfile = [[0, 0], [0.15, 0.01], [0.22, 0.09], [0.245, 0.21], [0.235, 0.32], [0.19, 0.41], [0.11, 0.47], [0.03, 0.5], [0.0, 0.5]].map(([x, y]) => new Vector2(x!, y!));
-  const hood = new Mesh(folds(new LatheGeometry(hoodProfile, 48), 0.03), cloth); hood.position.set(0, 1.43, -0.06); hood.rotation.x = -0.3; hood.scale.set(1, 1, 1.12);
+  const rib = new MeshStandardMaterial({ color: 0x15151a, roughness: 0.95, bumpMap: knitTex, bumpScale: 1.4 });
+  const seamMat = new MeshStandardMaterial({ color: 0x0c0c10, roughness: 1 });
+  // torso ramping berbentuk V (pinggang kecil, bahu lebar), bukan tong
+  const bodyProfile = [[0, 0], [0.245, 0.0], [0.235, 0.1], [0.25, 0.26], [0.29, 0.44], [0.315, 0.57], [0.3, 0.66], [0.22, 0.73], [0.11, 0.78], [0.0, 0.79]].map(([x, y]) => new Vector2(x!, y!));
+  const body = new Mesh(folds(new LatheGeometry(bodyProfile, 56), 0.02), cloth); body.position.y = 0.66; body.scale.set(1.18, 1, 0.66); body.rotation.x = -0.14;
+  // rib bawah hoodie + kerah tempat tudung menyambung
+  const hem = new Mesh(new CylinderGeometry(0.25, 0.25, 0.07, 40, 1, true), rib); hem.position.set(0, 0.69, 0); hem.scale.set(1.18, 1, 0.66);
+  const collar = new Mesh(new TorusGeometry(0.17, 0.05, 10, 32), cloth); collar.position.set(0, 1.4, 0.0); collar.rotation.x = Math.PI / 2 - 0.25; collar.scale.set(1.3, 1, 1);
+  // bahu membulat supaya siluet terbaca sebagai orang
+  const shoulders = [-1, 1].map((sx) => { const m = new Mesh(new SphereGeometry(0.1, 20, 14), cloth); m.position.set(sx * 0.32, 1.29, -0.01); m.scale.set(1.15, 0.7, 0.95); return m; });
+  // tudung: lebih tinggi, ujung belakang meruncing, sedikit lebih besar dari kepala, jatuh di pundak
+  const hoodProfile = [[0, 0], [0.2, -0.02], [0.25, 0.03], [0.235, 0.13], [0.225, 0.25], [0.2, 0.35], [0.15, 0.43], [0.08, 0.48], [0.02, 0.5], [0.0, 0.5]].map(([x, y]) => new Vector2(x!, y!));
+  const hoodGeo = folds(new LatheGeometry(hoodProfile, 56), 0.025);
+  { const ps = hoodGeo.attributes.position!; const v = new Vector3();
+    for (let i = 0; i < ps.count; i++) { v.fromBufferAttribute(ps, i); if (v.z > 0) { const k = Math.max(0, v.y - 0.25) * 0.55; v.z += v.z * k * 1.6; v.y -= k * 0.08 * (v.z / 0.24); } ps.setXYZ(i, v.x, v.y, v.z); }
+    hoodGeo.computeVertexNormals(); }
+  // lipatan tudung yang jatuh di punggung atas (huruf V), ciri hoodie dari belakang
+  const flap = new Mesh(new SphereGeometry(0.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), cloth); flap.position.set(0, 1.34, 0.08); flap.rotation.x = Math.PI / 2 + 0.5; flap.scale.set(1.05, 0.35, 0.55);
+  const hood = new Mesh(hoodGeo, cloth); hood.position.set(0, 1.4, -0.04); hood.rotation.x = -0.28; hood.scale.set(1.0, 0.84, 1.0);
+  // jahitan tengah tudung + jahitan bahu (garis gelap tipis)
+  const seamCurve = new CatmullRomCurve3([new Vector3(0, 0.08, 0.235), new Vector3(0, 0.3, 0.27), new Vector3(0, 0.48, 0.17), new Vector3(0, 0.56, 0.03)]);
+  const seam = new Mesh(new TubeGeometry(seamCurve, 24, 0.004, 4, false), seamMat); void seam;
+  const sseams = [-1, 1].map((sx) => new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(sx * 0.12, 1.42, 0.12), new Vector3(sx * 0.24, 1.38, 0.15), new Vector3(sx * 0.36, 1.33, 0.1)]), 12, 0.005, 5, false), seamMat));
     // lengan ditekuk: bahu -> siku -> tangan di keyboard (koordinat lokal figur, skala 0.7)
   const limb = (a: Vector3, b: Vector3, r: number, mat: MeshStandardMaterial | MeshPhysicalMaterial) => {
     const m = new Mesh(new CapsuleGeometry(r, a.distanceTo(b), 8, 14), mat);
@@ -226,20 +245,18 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const skin = new MeshStandardMaterial({ color: 0x6b4a3a, roughness: 0.7 });
   const arms: Mesh[] = [];
   for (const sx of [-1, 1]) {
-    const sh = new Vector3(sx * 0.4, 1.33, -0.02), el = new Vector3(sx * 0.44, 1.02, -0.22), wr = new Vector3(sx * 0.17, 1.13, -0.62);
-    const upper = limb(sh, el, 0.095, cloth), fore = limb(el, wr, 0.085, cloth);
-    const cuff = limb(wr.clone().add(new Vector3(-sx * 0.02, 0, 0.04)), wr, 0.09, cloth);
+    const sh = new Vector3(sx * 0.35, 1.3, -0.02), el = new Vector3(sx * 0.44, 1.02, -0.22), wr = new Vector3(sx * 0.17, 1.13, -0.62);
+    const upper = limb(sh, el, 0.078, cloth), fore = limb(el, wr, 0.07, cloth);
+    const cuff = limb(wr.clone().add(new Vector3(-sx * 0.02, 0, 0.05)), wr, 0.074, rib);
     const hand = new Mesh(new BoxGeometry(0.11, 0.04, 0.15), skin); hand.position.copy(wr).add(new Vector3(-sx * 0.02, -0.02, -0.1)); hand.rotation.y = sx * 0.25;
     arms.push(upper, fore, cuff, hand);
   }
   const hands = arms.filter((_, k) => k % 4 === 3); const handY = hands.map((h) => h.position.y);
   const armY = arms.map((a) => a.position.y);
   const seat = new Mesh(new BoxGeometry(0.62, 0.06, 0.6), dark); seat.position.y = 0.62;
-  const back = new Mesh(new BoxGeometry(0.56, 0.62, 0.05), dark); back.position.set(0, 0.98, 0.3); back.rotation.x = 0.08;
+  const back = new Mesh(new BoxGeometry(0.5, 0.42, 0.05), dark); back.position.set(0, 0.9, 0.3); back.rotation.x = 0.08;
   const post = new Mesh(new CylinderGeometry(0.03, 0.03, 0.55, 10), dark); post.position.y = 0.33;
-  const drapeP = [[0, 0], [0.2, 0.0], [0.26, 0.04], [0.22, 0.09], [0.0, 0.1]].map(([x, y]) => new Vector2(x!, y!));
-  const drape = new Mesh(folds(new LatheGeometry(drapeP, 40), 0.05), cloth); drape.position.set(0, 1.42, 0.02); drape.scale.set(1.25, 1, 1.05);
-  fig.add(body, hood, drape, ...arms, seat, back, post);
+  fig.add(body, hem, flap, ...shoulders, hood, ...arms, seat, back, post);
   fig.traverse((o) => { (o as Mesh).castShadow = true; });
   fig.position.set(0, 0, 0.5); fig.scale.setScalar(0.7);
   scene.add(fig);

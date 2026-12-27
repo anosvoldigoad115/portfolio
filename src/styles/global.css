@@ -718,3 +718,8 @@ h1 { overflow-wrap: anywhere; }
 .intro-enter.ready { animation: txready 1.2s ease-in-out infinite; }
 @keyframes txready { 50% { color: #e5232d; text-shadow: 0 0 14px rgba(229,35,45,.7); } }
 @media (max-width: 600px) { .intro-sub-tx { bottom: 26vh; } .intro-tx { top: 14px; left: 12px; } }
+
+.intro-skip { display: none; }
+.intro-credit { position: absolute; z-index: 3; right: 14px; bottom: 10px; font-size: 9px; color: #5f5855; letter-spacing: .05em; transition: opacity .4s; }
+.intro.ssh .intro-credit, .intro.zoom .intro-credit { opacity: 0; }
+.intro.ssh .intro-sub-tx { opacity: 0; transition: opacity .3s; }

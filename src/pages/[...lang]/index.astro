@@ -25,20 +25,12 @@ const title = `${profile.name} · ${L(profile.role, lang)}`;
 <Base lang={lang} title={title} description={L(profile.tagline, lang)} path="/">
   <div id="intro" class="intro" hidden>
     <canvas id="intro-cv" aria-hidden="true"></canvas>
-    <div class="intro-top">
-      <p class="intro-quote">no system <span>is safe.</span></p>
-      <p class="intro-sub">assume breach · verify everything</p>
-    </div>
     <div class="intro-ui">
       <p class="intro-brand">{profile.handle}<span>@lab</span></p>
       <p class="intro-status" id="intro-status">&gt; establishing secure connection<span class="dots"></span></p>
-      <button type="button" class="intro-enter" id="intro-enter">[ click to enter ]</button>
+      <button type="button" class="intro-enter" id="intro-enter">[ click to connect ]</button>
     </div>
-    <button type="button" class="intro-skip" id="intro-skip">skip ›</button>
-    <div class="intro-tx">
-      <button type="button" class="intro-tx-btn" id="intro-tx" aria-pressed="false">[ ▶ play transmission ]</button>
-      <small>voice: elevenlabs.io</small>
-    </div>
+    <small class="intro-credit">voice: elevenlabs.io</small>
     <p class="intro-sub-tx" id="intro-subtitle" aria-live="polite"></p>
   </div>
   <canvas id="net" aria-hidden="true"></canvas>
