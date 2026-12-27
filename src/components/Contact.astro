@@ -16,4 +16,5 @@ const links: [string, string, string][] = [
   <p class="big" set:html={t("contact_big").replace('href="#"', `href="mailto:${profile.email}"`)} />
   <ul class="links">{links.map(([k, href, label]) => <li><span class="dim">{k}:</span> <a href={href}>{label}</a></li>)}</ul>
   <Socials big />
+  <p class="contact-quote" aria-label="No system is safe. Assume breach, verify everything."><span class="q">no system <b>is safe.</b></span><span class="s">assume breach · verify everything</span></p>
 </section>

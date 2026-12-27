@@ -723,3 +723,8 @@ h1 { overflow-wrap: anywhere; }
 .intro-credit { position: absolute; z-index: 3; right: 14px; bottom: 10px; font-size: 9px; color: #5f5855; letter-spacing: .05em; transition: opacity .4s; }
 .intro.ssh .intro-credit, .intro.zoom .intro-credit { opacity: 0; }
 .intro.ssh .intro-sub-tx { opacity: 0; transition: opacity .3s; }
+.contact-quote { margin: 56px 0 0; padding-top: 22px; border-top: 1px dashed var(--line); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; text-transform: uppercase; }
+.contact-quote .q { font-size: clamp(18px, 2.2vw, 26px); font-weight: 800; letter-spacing: .08em; }
+.contact-quote .q b { color: var(--acc); font-weight: 800; }
+.contact-quote .s { font-size: 10.5px; letter-spacing: .3em; color: var(--dim); }
+.intro-ui .intro-sub-tx { position: static; transform: none; margin: 0 auto 22px; min-height: 1.5em; }

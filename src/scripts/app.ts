@@ -448,7 +448,7 @@ void gitlog();
       const tick = () => {
         if (i < lines.length) {
           // tahan baris ACCESS GRANTED sampai suara benar-benar mengucapkannya
-          if (keepVoice && lines[i] === "__GRANTED__" && audio && audio.currentTime < GRANT_AT) { setTimeout(tick, 30); return; }
+          if (keepVoice && lines[i] === "__GRANTED__" && clock() < GRANT_AT && clock() > 0) { setTimeout(tick, 30); return; }
           const l = lines[i++]!;
           box.insertAdjacentHTML("beforeend", l === "__GRANTED__" ? `<b class="granted">ACCESS GRANTED</b>` : `${esc(l)}\n`);
           setTimeout(tick, i <= 2 ? (keepVoice ? 120 : 160) : l === "__GRANTED__" ? 0 : keepVoice ? 30 : 45);
@@ -465,11 +465,13 @@ void gitlog();
     ];
     const GRANT_AT = 23.9;
     const sub = $("#intro-subtitle"), enterBtn = $<HTMLButtonElement>("#intro-enter");
-    let audio: HTMLAudioElement | null = null, cue = -1, raf = 0, txStarted = false;
+    let audio: HTMLAudioElement | null = null, cue = -1, raf = 0, txStarted = false, silentT0 = 0, running = false;
+    // jam transmisi: waktu audio kalau bersuara, atau jam virtual kalau browser memblokir suara (subtitle tetap jalan)
+    const clock = () => (audio ? audio.currentTime : silentT0 ? (performance.now() - silentT0) / 1000 : 0);
     const subLoop = () => {
-      if (!audio || !sub) return;
-      const t = audio.currentTime; let i = -1;
-      // handshake dimulai ~1,6 dtk sebelum suara "Access granted" supaya baris ACCESS GRANTED muncul tepat bersamaan
+      if (!running || !sub) return;
+      const t = clock(); let i = -1;
+      // handshake dimulai ~1,6 dtk sebelum "Access granted" supaya baris ACCESS GRANTED muncul tepat bersamaan
       if (!entering && t >= GRANT_AT - 1.6) enter(true);
       for (let k = 0; k < CUES.length; k++) if (t >= CUES[k]![0]) i = k;
       if (i >= 0) {
@@ -479,27 +481,37 @@ void gitlog();
       raf = requestAnimationFrame(subLoop);
     };
     const stopTx = (fade = true) => {
-      if (!audio) return; const a = audio; audio = null; cancelAnimationFrame(raf);
-      ov.classList.remove("tx");
+      running = false; cancelAnimationFrame(raf); ov.classList.remove("tx");
+      if (!audio) return; const a = audio; audio = null;
       if (!fade) { a.pause(); return; }
       const v0 = a.volume, t0 = performance.now();
       const step = () => { const k = (performance.now() - t0) / 600; if (k >= 1) { a.pause(); return; } a.volume = v0 * (1 - k); requestAnimationFrame(step); };
       step();
     };
-    // Suara diputar otomatis kalau browser mengizinkan; kalau diblokir (umumnya kunjungan pertama),
-    // klik pertama = "connect" (putar transmisi), klik kedua atau akhir suara = masuk.
-    const startTx = (fromClick: boolean) => {
-      if (txStarted) return Promise.resolve(true);
-      const a = new Audio("/audio/transmission.mp3"); a.volume = 0.9;
-      return a.play().then(() => {
-        txStarted = true; audio = a; cue = -1; ov.classList.add("tx"); subLoop();
-        if (enterBtn) enterBtn.textContent = "[ click to enter ]";
-        a.addEventListener("ended", () => { stopTx(false); if (!entering) setTimeout(() => enter(), 700); });
-        return true;
-      }).catch(() => { if (fromClick) txStarted = true; return false; });
+    const onEnded = () => { stopTx(false); if (!entering) setTimeout(() => enter(), 700); };
+    const playFrom = (at: number) => {
+      const a = new Audio("/audio/transmission.mp3"); a.volume = 0.9; a.currentTime = at;
+      return a.play().then(() => { audio = a; a.addEventListener("ended", onEnded); return true; }).catch(() => false);
     };
-    void startTx(false);
-    const connectOrEnter = () => { if (!txStarted && !entering) void startTx(true).then((ok) => { if (!ok) enter(); }); else enter(); };
+    const run = () => { running = true; cue = -1; ov.classList.add("tx"); cancelAnimationFrame(raf); subLoop(); };
+    // Greeting selalu mulai otomatis. Kalau browser mengizinkan suara: langsung bersuara.
+    // Kalau diblokir (umumnya kunjungan pertama): subtitle jalan tanpa suara; klik pertama = nyalakan suara
+    // dari awal kalimat yang sedang tampil; klik berikutnya = masuk.
+    void playFrom(0).then((ok) => {
+      if (entering) return;
+      if (ok) { txStarted = true; if (enterBtn) enterBtn.textContent = "[ click to enter ]"; }
+      else { silentT0 = performance.now(); if (enterBtn) enterBtn.textContent = "[ click for sound ]"; }
+      run();
+    });
+    const connectOrEnter = () => {
+      if (entering) return;
+      if (!txStarted && running && !audio) {
+        txStarted = true; const at = cue >= 0 ? CUES[cue]![0] : 0;
+        void playFrom(at).then((ok) => { if (!ok) return; if (enterBtn) enterBtn.textContent = "[ click to enter ]"; run(); });
+        return;
+      }
+      enter();
+    };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") (ctl ? ctl.skip() : close()); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); connectOrEnter(); } };
     addEventListener("keydown", onKey);
     enterBtn?.addEventListener("click", connectOrEnter);
