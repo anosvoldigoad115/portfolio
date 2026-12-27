@@ -799,3 +799,5 @@ h1 { overflow-wrap: anywhere; }
 .intro .intro-rain { opacity: .5; }
 @media (max-width: 700px) { .intro .intro-rain { opacity: .42; } }
 .intro-ui { padding-bottom: 4vh; }
+.intro-enter.paused { animation: none; background: rgba(229,35,45,.12); color: #fff; border-color: #e5232d; cursor: pointer; }
+.intro-enter.live { cursor: pointer; }

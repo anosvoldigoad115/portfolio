@@ -521,7 +521,21 @@ void gitlog();
       });
     };
     begin(false);
-    const connectOrEnter = () => { if (entering) return; if (!txStarted) begin(true); };
+    // selama transmisi: klik = jeda, klik lagi = lanjut (subtitle & "Access granted" ikut berhenti)
+    let paused = false, pausedAt = 0;
+    const togglePause = () => {
+      if (!running && !paused) return;
+      if (!paused) {
+        paused = true; pausedAt = performance.now(); running = false; cancelAnimationFrame(raf); audio?.pause();
+        setBtn("[ paused · click to resume ]"); enterBtn?.classList.add("paused");
+      } else {
+        paused = false; if (silentT0) silentT0 += performance.now() - pausedAt;
+        enterBtn?.classList.remove("paused"); setBtn("[ receiving transmission ]", true);
+        const go = () => { running = true; subLoop(); };
+        if (audio) void audio.play().then(go).catch(go); else go();
+      }
+    };
+    const connectOrEnter = () => { if (entering) return; if (!txStarted) begin(true); else togglePause(); };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") (ctl ? ctl.skip() : close()); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); connectOrEnter(); } };
     addEventListener("keydown", onKey);
     enterBtn?.addEventListener("click", connectOrEnter);
