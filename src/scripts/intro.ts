@@ -198,6 +198,15 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     const halo = new Sprite(new SpriteMaterial({ map: haloTex, color: 0xbfd8ff, transparent: true, opacity: 0.32, blending: AdditiveBlending, depthWrite: false }));
     halo.scale.set(2.3, 1.4, 1); halo.position.z = -0.06;
     void halo; m.add(frame, glass, stand); // halo sprite dilepas: tampak sebagai trapesium terang di sela monitor
+    if (i === 1) { // webcam generik di atas monitor tengah: badan, lensa kaca, LED merah, klip
+      const cam = new Group();
+      const body = new Mesh(new BoxGeometry(0.11, 0.034, 0.034), dark); cam.add(body);
+      const ring = new Mesh(new CylinderGeometry(0.013, 0.013, 0.006, 20), new MeshStandardMaterial({ color: 0x2a2b30, roughness: 0.3, metalness: 0.8 })); ring.rotation.x = Math.PI / 2; ring.position.z = 0.018; cam.add(ring);
+      const lens = new Mesh(new CylinderGeometry(0.008, 0.008, 0.003, 20), new MeshStandardMaterial({ color: 0x05070c, roughness: 0.05, metalness: 0.9, emissive: 0x0a1020 })); lens.rotation.x = Math.PI / 2; lens.position.z = 0.021; cam.add(lens);
+      const rec = new Mesh(new PlaneGeometry(0.005, 0.005), new MeshBasicMaterial({ color: new Color(accent).getHex(), toneMapped: false })); rec.position.set(0.035, 0, 0.0175); cam.add(rec);
+      const clip = new Mesh(new BoxGeometry(0.04, 0.012, 0.05), dark); clip.position.set(0, -0.02, -0.012); cam.add(clip);
+      cam.scale.setScalar(1.35); cam.position.set(0, H / 2 + 0.05, 0.006); m.add(cam);
+    }
     const a = angles[i]!;
     const half = W / 2 + 0.03, sx = Math.sign(-a);
     m.position.set(a === 0 ? 0 : sx * (half + half * Math.cos(a)), 1.28, -0.62 + (a === 0 ? 0 : half * Math.sin(Math.abs(a))));
