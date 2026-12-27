@@ -798,3 +798,4 @@ h1 { overflow-wrap: anywhere; }
 /* hujan karakter tetap di belakang adegan 3D; sedikit lebih samar */
 .intro .intro-rain { opacity: .5; }
 @media (max-width: 700px) { .intro .intro-rain { opacity: .42; } }
+.intro-ui { padding-bottom: 4vh; }
