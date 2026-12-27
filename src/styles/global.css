@@ -728,3 +728,7 @@ h1 { overflow-wrap: anywhere; }
 .contact-quote .q b { color: var(--acc); font-weight: 800; }
 .contact-quote .s { font-size: 10.5px; letter-spacing: .3em; color: var(--dim); }
 .intro-ui .intro-sub-tx { position: static; transform: none; margin: 0 auto 22px; min-height: 1.5em; }
+.intro-enter.live { cursor: default; background: transparent; color: #e5232d; border-color: rgba(229,35,45,.45); animation: txlive 1.6s ease-in-out infinite; }
+@keyframes txlive { 50% { opacity: .55; } }
+.intro-hint { position: absolute; z-index: 3; left: 14px; bottom: 10px; font-size: 9px; color: #5f5855; letter-spacing: .05em; }
+.intro.ssh .intro-hint, .intro.zoom .intro-hint { opacity: 0; }

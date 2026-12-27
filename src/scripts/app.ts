@@ -494,24 +494,21 @@ void gitlog();
       return a.play().then(() => { audio = a; a.addEventListener("ended", onEnded); return true; }).catch(() => false);
     };
     const run = () => { running = true; cue = -1; ov.classList.add("tx"); cancelAnimationFrame(raf); subLoop(); };
-    // Greeting selalu mulai otomatis. Kalau browser mengizinkan suara: langsung bersuara.
-    // Kalau diblokir (umumnya kunjungan pertama): subtitle jalan tanpa suara; klik pertama = nyalakan suara
-    // dari awal kalimat yang sedang tampil; klik berikutnya = masuk.
-    void playFrom(0).then((ok) => {
-      if (entering) return;
-      if (ok) { txStarted = true; if (enterBtn) enterBtn.textContent = "[ click to enter ]"; }
-      else { silentT0 = performance.now(); if (enterBtn) enterBtn.textContent = "[ click for sound ]"; }
-      run();
-    });
-    const connectOrEnter = () => {
-      if (entering) return;
-      if (!txStarted && running && !audio) {
-        txStarted = true; const at = cue >= 0 ? CUES[cue]![0] : 0;
-        void playFrom(at).then((ok) => { if (!ok) return; if (enterBtn) enterBtn.textContent = "[ click to enter ]"; run(); });
-        return;
-      }
-      enter();
+    // Klik pertama = mulai transmisi (suara + subtitle bersamaan), lalu masuk sendiri saat "Access granted".
+    // Selama transmisi, klik diabaikan supaya tidak melompat; Esc tetap untuk skip.
+    // Kalau browser mengizinkan autoplay, transmisi langsung mulai tanpa klik.
+    const setBtn = (txt: string, live = false) => { if (enterBtn) { enterBtn.textContent = txt; enterBtn.classList.toggle("live", live); } };
+    const begin = (silentFallback: boolean) => {
+      if (txStarted || entering) return;
+      txStarted = true;
+      void playFrom(0).then((ok) => {
+        if (entering) return;
+        if (!ok) { if (!silentFallback) { txStarted = false; return; } silentT0 = performance.now(); }
+        setBtn("[ receiving transmission ]", true); run();
+      });
     };
+    begin(false);
+    const connectOrEnter = () => { if (entering) return; if (!txStarted) begin(true); };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") (ctl ? ctl.skip() : close()); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); connectOrEnter(); } };
     addEventListener("keydown", onKey);
     enterBtn?.addEventListener("click", connectOrEnter);

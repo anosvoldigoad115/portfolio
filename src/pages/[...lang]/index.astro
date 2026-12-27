@@ -29,8 +29,9 @@ const title = `${profile.name} · ${L(profile.role, lang)}`;
       <p class="intro-sub-tx" id="intro-subtitle" aria-live="polite"></p>
       <p class="intro-brand">{profile.handle}<span>@lab</span></p>
       <p class="intro-status" id="intro-status">&gt; establishing secure connection<span class="dots"></span></p>
-      <button type="button" class="intro-enter" id="intro-enter">[ click to enter ]</button>
+      <button type="button" class="intro-enter" id="intro-enter">[ click to connect ]</button>
     </div>
+    <small class="intro-hint">esc to skip</small>
     <small class="intro-credit">voice: elevenlabs.io</small>
   </div>
   <canvas id="net" aria-hidden="true"></canvas>
