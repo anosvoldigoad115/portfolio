@@ -421,6 +421,7 @@ void gitlog();
     document.body.style.overflow = "hidden";
     const close = () => {
       try { sessionStorage.setItem("pf:intro", "1"); } catch { /* */ }
+      stopTx(false);
       ov.classList.add("out"); document.body.style.overflow = "";
       setTimeout(() => ov.remove(), 900);
       removeEventListener("keydown", onKey);
@@ -438,7 +439,7 @@ void gitlog();
       return { fp, art: ["+--[ED25519 256]--+", ...rows, "+----[SHA256]-----+"] };
     };
     const enter = () => {
-      if (entering) return; entering = true;
+      if (entering) return; entering = true; stopTx();
       const box = document.createElement("pre"); box.className = "intro-ssh"; box.setAttribute("aria-hidden", "true"); ov.appendChild(box);
       ov.classList.add("ssh");
       const { fp, art } = randomart();
@@ -453,7 +454,41 @@ void gitlog();
       };
       tick();
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") (ctl ? ctl.skip() : close()); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); } };
+    // transmisi suara (opsional, hanya setelah klik: browser memblokir autoplay suara)
+    const CUES: [number, string][] = [
+      [0, "Greetings, recruiter."], [2.75, "You came looking for talent..."], [6.28, "I came prepared."],
+      [8.67, "I break my own systems..."], [11.03, "so attackers can't break yours."], [14.75, "Logs."],
+      [16.4, "Pipelines."], [18.0, "Detections."], [19.95, "Measured..."], [21.38, "not guessed."],
+      [23.9, "Access granted."], [26.35, "Look around."],
+    ];
+    const txBtn = $<HTMLButtonElement>("#intro-tx"), sub = $("#intro-subtitle");
+    let audio: HTMLAudioElement | null = null, cue = -1, raf = 0;
+    const subLoop = () => {
+      if (!audio || !sub) return;
+      const t = audio.currentTime; let i = -1;
+      for (let k = 0; k < CUES.length; k++) if (t >= CUES[k]![0]) i = k;
+      if (i >= 0) {
+        const [t0, txt] = CUES[i]!; const n = Math.min(txt.length, Math.ceil((t - t0) * 28));
+        if (i !== cue || sub.dataset.n !== String(n)) { sub.innerHTML = `<span class="p">&gt;</span> ${esc(txt.slice(0, n))}<span class="c">_</span>`; sub.dataset.n = String(n); cue = i; }
+      }
+      raf = requestAnimationFrame(subLoop);
+    };
+    const stopTx = (fade = true) => {
+      if (!audio) return; const a = audio; audio = null; cancelAnimationFrame(raf);
+      ov.classList.remove("tx"); txBtn?.setAttribute("aria-pressed", "false"); if (txBtn) txBtn.textContent = "[ ▶ play transmission ]";
+      if (!fade) { a.pause(); return; }
+      const v0 = a.volume, t0 = performance.now();
+      const step = () => { const k = (performance.now() - t0) / 600; if (k >= 1) { a.pause(); return; } a.volume = v0 * (1 - k); requestAnimationFrame(step); };
+      step();
+    };
+    txBtn?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (audio) return stopTx();
+      audio = new Audio("/audio/transmission.mp3"); audio.volume = 0.9; cue = -1;
+      audio.addEventListener("ended", () => { stopTx(false); $("#intro-enter")?.classList.add("ready"); });
+      void audio.play().then(() => { ov.classList.add("tx"); txBtn.setAttribute("aria-pressed", "true"); txBtn.textContent = "[ ■ stop ]"; subLoop(); }).catch(() => { audio = null; });
+    });
+    const onKey = (e: KeyboardEvent) => { if ((e.key === "Enter" || e.key === " ") && e.target === txBtn) return; if (e.key === "Escape") (ctl ? ctl.skip() : close()); else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); } };
     addEventListener("keydown", onKey);
     $("#intro-enter")?.addEventListener("click", enter);
     cv.addEventListener("click", enter);

@@ -702,3 +702,19 @@ h1 { overflow-wrap: anywhere; }
 /* About: paragraf selebar garis fakta di bawahnya, rata kanan-kiri (desktop) */
 .about-body p:not(.redact-hint) { max-width: none; }
 @media (min-width: 861px) { .about-body p:not(.redact-hint) { text-align: justify; hyphens: auto; -webkit-hyphens: auto; } }
+
+/* intro: transmisi suara (opsional) + subtitle */
+.intro-tx { position: absolute; top: 18px; left: 18px; z-index: 3; display: grid; gap: 4px; justify-items: start; transition: opacity .4s; }
+.intro-tx-btn { font: inherit; font-size: 12px; color: #c9c2bf; background: rgba(0,0,0,.35); border: 1px solid #3a2a2a; padding: 6px 12px; cursor: pointer; }
+.intro-tx-btn:hover, .intro-tx-btn[aria-pressed="true"] { color: #e5232d; border-color: #e5232d; }
+.intro-tx small { font-size: 9px; color: #6f6763; letter-spacing: .05em; padding-left: 2px; }
+.intro.ssh .intro-tx, .intro.zoom .intro-tx { opacity: 0; pointer-events: none; }
+.intro-sub-tx { position: absolute; z-index: 3; left: 50%; bottom: 21vh; transform: translateX(-50%); margin: 0; width: min(900px, 92vw); text-align: center; font: 500 clamp(18px, 2.2vw, 30px)/1.3 "JetBrains Mono", monospace; color: #e8e2df; letter-spacing: .02em; text-shadow: 0 0 18px rgba(0,0,0,.9); opacity: 0; transition: opacity .4s; pointer-events: none; }
+.intro-sub-tx .p { color: #e5232d; }
+.intro-sub-tx .c { animation: blink 1s steps(1) infinite; color: #e5232d; }
+.intro.tx .intro-sub-tx { opacity: 1; }
+.intro.tx .intro-top { opacity: 0; }
+.intro-top { transition: opacity .4s; }
+.intro-enter.ready { animation: txready 1.2s ease-in-out infinite; }
+@keyframes txready { 50% { color: #e5232d; text-shadow: 0 0 14px rgba(229,35,45,.7); } }
+@media (max-width: 600px) { .intro-sub-tx { bottom: 26vh; } .intro-tx { top: 14px; left: 12px; } }
