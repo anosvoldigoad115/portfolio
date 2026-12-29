@@ -78,6 +78,20 @@ function initProjects() {
   });
 }
 
+// nama di hero "didekripsi" sekali setelah intro: karakter acak mengunci dari kiri ke kanan (~1 dtk)
+async function decryptName() {
+  const h = $("#hero-name"); if (!h || reduced) return;
+  const name = h.dataset.text ?? h.textContent ?? "", CH = "ABCDEFGHKLMNPRSTUVXYZ0123456789#$%&@";
+  h.setAttribute("aria-label", name);
+  for (let k = 0; k <= 24; k++) {
+    const lock = (k / 24) * name.length;
+    h.textContent = [...name].map((c, i) => (c === " " || i < lock ? c : CH[(Math.random() * CH.length) | 0])).join("");
+    await sleep(42);
+  }
+  h.textContent = name; h.removeAttribute("aria-label");
+  h.classList.add("run"); setTimeout(() => h.classList.remove("run"), 1200);
+}
+
 // ------------------------------------------------------------------ boot log
 async function boot() {
   const el = $("#boot"); if (!el) return;
@@ -458,11 +472,32 @@ void gitlog();
   if (ov && cv && !seen && !reduced && !lp) {
     ov.hidden = false;
     document.body.style.overflow = "hidden";
-    const close = () => {
+    // Zoom selesai: monitor 3D berubah jadi terminal beranda. Salinan #term mulai dari kotak monitor lalu mengecil ke tempat aslinya.
+    const land = (from: { left: number; top: number; width: number; height: number }) => {
+      const term = $("#term"), to = term?.getBoundingClientRect();
+      if (!term || !to || !to.width || to.top > innerHeight - 80 || to.bottom < 80 || !term.animate) return false;
+      const g = term.cloneNode(true) as HTMLElement;
+      g.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); g.removeAttribute("id"); g.removeAttribute("role");
+      g.className = "term intro-ghost"; g.inert = true; g.setAttribute("aria-hidden", "true");
+      const gb = g.querySelector(".term-body"); if (gb) gb.innerHTML = `<p class="cmd"><span class="prompt">${esc(D.profile.handle)}@lab:~$</span> ssh ${esc(D.profile.handle)}@lab</p><p>ACCESS GRANTED</p><p class="cmd"><span class="prompt">${esc(D.profile.handle)}@lab:~$</span> ./portfolio</p>`;
+      document.body.appendChild(g); term.style.visibility = "hidden";
+      const px = (r: { left: number; top: number; width: number; height: number }) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+      const opt: KeyframeAnimationOptions = { duration: 1050, fill: "forwards" };
+      if (gb) { // ukuran huruf mulai dari ukuran teks di monitor, supaya perpindahannya terasa menyambung
+        const small = getComputedStyle(term.querySelector(".term-body")!).fontSize, big = `${Math.min(30, from.width * 0.0232)}px`;
+        gb.animate([{ fontSize: big }, { fontSize: big, offset: 0.2, easing: "cubic-bezier(.6,0,.2,1)" }, { fontSize: small }], opt);
+      }
+      const done = () => { term.style.visibility = ""; g.remove(); };
+      g.animate([{ ...px(from), opacity: 0 }, { ...px(from), opacity: 1, offset: 0.2, easing: "cubic-bezier(.6,0,.2,1)" }, { ...px(to), opacity: 1 }], opt).finished.then(done, done);
+      return true;
+    };
+    const close = (rect?: { left: number; top: number; width: number; height: number }) => {
       try { sessionStorage.setItem("pf:intro", "1"); if (txStarted) localStorage.setItem("pf:intro-full", "1"); } catch { /* */ }
       stopTx(false);
-      ov.classList.add("out"); document.body.style.overflow = "";
-      setTimeout(() => ov.remove(), 900);
+      document.body.style.overflow = "";
+      const landed = rect ? land(rect) : false;
+      setTimeout(() => { ov.classList.add("out"); void decryptName(); }, landed ? 230 : 0);
+      setTimeout(() => ov.remove(), landed ? 1200 : 900);
       removeEventListener("keydown", onKey);
     };
     let ctl: { enter(): void; skip(): void; focus(i: number): void; wave(d: Uint8Array | null): void } | null = null;

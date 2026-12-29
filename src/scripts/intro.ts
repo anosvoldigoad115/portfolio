@@ -7,7 +7,7 @@ import {
   MeshStandardMaterial, MeshPhysicalMaterial, RepeatWrapping, BoxGeometry, PlaneGeometry, CylinderGeometry, SphereGeometry,
   GridHelper, AmbientLight, PointLight, SpotLight, CanvasTexture, Vector3, Vector2, SRGBColorSpace,
   LatheGeometry, CapsuleGeometry, TubeGeometry, CatmullRomCurve3, TorusGeometry, Points, PointsMaterial, BufferGeometry, BufferAttribute,
-  AdditiveBlending, PCFSoftShadowMap, ACESFilmicToneMapping, Sprite, SpriteMaterial,
+  AdditiveBlending, PCFShadowMap, ACESFilmicToneMapping, Sprite, SpriteMaterial,
   DoubleSide, ConeGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -22,7 +22,9 @@ function glowTex(rgb: string) {
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t;
 }
 
-export interface IntroOpts { accent: string; onDone: () => void }
+/** Kotak monitor tengah di layar saat zoom selesai (px); dipakai app.ts untuk mendaratkannya di terminal beranda. */
+export interface LandRect { left: number; top: number; width: number; height: number }
+export interface IntroOpts { accent: string; onDone: (land?: LandRect) => void }
 
 // isi terminal: perintah & output Linux sungguhan dari lab Putu sendiri (bukan salinan layar film/serial)
 const FEEDS: { title: string; lines: string[] }[] = [
@@ -45,8 +47,8 @@ const FEEDS: { title: string; lines: string[] }[] = [
     "04:00:15  3 of 6 PASS not_null_price ...... [0.2s]",
     "04:00:17  6 of 6 OK created table fct_harga [2.1s]",
     "Done. PASS=6 WARN=0 ERROR=0 SKIP=0 TOTAL=6",
-    "putu@lab:~/harga-pangan$ psql -c 'select count(*) from fct_harga'",
-    " count: 48212",
+    "putu@lab:~/harga-pangan$ dbt docs generate",
+    "04:00:21  Catalog written to target/catalog.json",
     "putu@lab:~/harga-pangan$ ",
   ] },
 ];
@@ -109,6 +111,10 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
   draw();
   return {
     tex,
+    /** ganti isi layar lalu ketik dari awal (dipakai saat kamera masuk) */
+    take(next: string[]) { lines = next; shown = 0; chars = 0; wait = 0; draw(); },
+    /** tampilkan semua baris sekarang juga (perangkat lambat belum sempat selesai mengetik) */
+    flush() { shown = lines.length - 1; chars = lines[shown]!.length; draw(); },
     setWave(d: Uint8Array | null) { if (!d && !wave) return; wave = d; if (!d) draw(); },
     step(): boolean {
       if (wave) { draw(); }
@@ -126,7 +132,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   let dpr = Math.min(devicePixelRatio, mobile ? 1.25 : 1.5); renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
-  renderer.shadowMap.enabled = !mobile; renderer.shadowMap.type = PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
+  renderer.shadowMap.enabled = !mobile; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true;
 
   const scene = new Scene();
   scene.background = null; renderer.setClearColor(0x000000, 0);
@@ -246,28 +252,35 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   };
   const fig = new Group();
   const rib = new MeshStandardMaterial({ color: 0x15151a, roughness: 0.95, bumpMap: knitTex, bumpScale: 1.4 });
-  const seamMat = new MeshStandardMaterial({ color: 0x0c0c10, roughness: 1 });
+  const seamMat = new MeshStandardMaterial({ color: 0x17171c, roughness: 1 });
   // torso ramping berbentuk V (pinggang kecil, bahu lebar), bukan tong
   const bodyProfile = [[0, 0], [0.245, 0.0], [0.235, 0.1], [0.25, 0.26], [0.29, 0.44], [0.315, 0.57], [0.3, 0.66], [0.22, 0.73], [0.11, 0.78], [0.0, 0.79]].map(([x, y]) => new Vector2(x!, y!));
   const body = new Mesh(folds(new LatheGeometry(bodyProfile, 56), 0.02), cloth); body.position.y = 0.66; body.scale.set(1.18, 1, 0.66); body.rotation.x = -0.14;
   // rib bawah hoodie + kerah tempat tudung menyambung
   const hem = new Mesh(new CylinderGeometry(0.25, 0.25, 0.07, 40, 1, true), rib); hem.position.set(0, 0.69, 0); hem.scale.set(1.18, 1, 0.66);
-  const collar = new Mesh(new TorusGeometry(0.17, 0.05, 10, 32), cloth); collar.position.set(0, 1.4, 0.0); collar.rotation.x = Math.PI / 2 - 0.25; collar.scale.set(1.3, 1, 1);
-  // bahu membulat supaya siluet terbaca sebagai orang
-  const shoulders = [-1, 1].map((sx) => { const m = new Mesh(new SphereGeometry(0.1, 20, 14), cloth); m.position.set(sx * 0.32, 1.29, -0.01); m.scale.set(1.15, 0.7, 0.95); return m; });
-  // tudung: lebih tinggi, ujung belakang meruncing, sedikit lebih besar dari kepala, jatuh di pundak
-  const hoodProfile = [[0, 0], [0.2, -0.02], [0.25, 0.03], [0.235, 0.13], [0.225, 0.25], [0.2, 0.35], [0.15, 0.43], [0.08, 0.48], [0.02, 0.5], [0.0, 0.5]].map(([x, y]) => new Vector2(x!, y!));
-  const hoodGeo = folds(new LatheGeometry(hoodProfile, 56), 0.025);
-  { const ps = hoodGeo.attributes.position!; const v = new Vector3();
-    for (let i = 0; i < ps.count; i++) { v.fromBufferAttribute(ps, i); if (v.z > 0) { const k = Math.max(0, v.y - 0.25) * 0.55; v.z += v.z * k * 1.6; v.y -= k * 0.08 * (v.z / 0.24); } ps.setXYZ(i, v.x, v.y, v.z); }
-    hoodGeo.computeVertexNormals(); }
-  // lipatan tudung yang jatuh di punggung atas (huruf V), ciri hoodie dari belakang
-  const flap = new Mesh(new SphereGeometry(0.2, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), cloth); flap.position.set(0, 1.34, 0.08); flap.rotation.x = Math.PI / 2 + 0.5; flap.scale.set(1.05, 0.35, 0.55);
-  const hood = new Mesh(hoodGeo, cloth); hood.position.set(0, 1.4, -0.04); hood.rotation.x = -0.28; hood.scale.set(1.0, 0.84, 1.0);
+  // Bahu dan tudung dibentuk dari irisan elips bertumpuk: [tinggi, setengah lebar, setengah tebal, geser z]
+  const loft = (rings: number[][], seg: number, wob: number, back = 0) => {
+    const pts: number[] = [], uv: number[] = [], idx: number[] = [], M = 7;
+    const curve = new CatmullRomCurve3(rings.map(([y, x]) => new Vector3(x!, y!, 0))), depth = new CatmullRomCurve3(rings.map(([, , d, z]) => new Vector3(d!, z!, 0)));
+    const rows = (rings.length - 1) * M;
+    for (let a = 0; a <= rows; a++) {
+      const p = curve.getPoint(a / rows), q = depth.getPoint(a / rows), low = 1 - a / rows;
+      for (let b = 0; b <= seg; b++) {
+        const th = (b / seg) * Math.PI * 2, sn = Math.sin(th), cs = Math.cos(th);
+        const k = 1 + wob * (0.35 + low) * (Math.sin(th * 5 + p.y * 14) * 0.6 + Math.sin(th * 9 - p.y * 23) * 0.4);
+        pts.push(p.x * sn * k, p.y - back * low * low * Math.max(0, cs), q.x * cs * k + q.y); uv.push(b / seg, a / rows);
+        if (a < rows && b < seg) { const n = a * (seg + 1) + b; idx.push(n, n + 1, n + seg + 1, n + 1, n + seg + 2, n + seg + 1); }
+      }
+    }
+    const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(pts), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  const shoulders = [new Mesh(loft([[1.0, 0.36, 0.2, 0], [1.12, 0.41, 0.215, 0], [1.21, 0.425, 0.21, 0], [1.285, 0.385, 0.2, 0], [1.335, 0.3, 0.19, 0], [1.375, 0.215, 0.18, -0.01], [1.42, 0.16, 0.15, -0.02]], 48, 0.018), cloth)];
+  // tudung: tepi bawah melebar dan jatuh di punggung, menyempit di leher, puncak sedikit meruncing ke belakang
+  const hood = new Mesh(loft([[-0.075, 0.262, 0.25, 0.02], [-0.02, 0.25, 0.245, 0.02], [0.04, 0.222, 0.225, 0.01], [0.12, 0.222, 0.232, 0], [0.21, 0.226, 0.24, 0], [0.3, 0.208, 0.228, 0.01], [0.375, 0.165, 0.19, 0.03], [0.425, 0.1, 0.125, 0.055], [0.448, 0.0, 0.0, 0.075]], 56, 0.022, 0.075), cloth);
+  hood.position.set(0, 1.4, -0.03);
   // jahitan tengah tudung + jahitan bahu (garis gelap tipis)
-  const seamCurve = new CatmullRomCurve3([new Vector3(0, 0.08, 0.235), new Vector3(0, 0.3, 0.27), new Vector3(0, 0.48, 0.17), new Vector3(0, 0.56, 0.03)]);
-  const seam = new Mesh(new TubeGeometry(seamCurve, 24, 0.004, 4, false), seamMat); void seam;
-  const sseams = [-1, 1].map((sx) => new Mesh(new TubeGeometry(new CatmullRomCurve3([new Vector3(sx * 0.12, 1.42, 0.12), new Vector3(sx * 0.24, 1.38, 0.15), new Vector3(sx * 0.36, 1.33, 0.1)]), 12, 0.005, 5, false), seamMat));
+  const seamCurve = new CatmullRomCurve3([new Vector3(0, -0.09, 0.262), new Vector3(0, 0.05, 0.238), new Vector3(0, 0.2, 0.243), new Vector3(0, 0.32, 0.23), new Vector3(0, 0.41, 0.16)]);
+  const seam = new Mesh(new TubeGeometry(seamCurve, 24, 0.002, 4, false), seamMat); hood.add(seam);
     // lengan ditekuk: bahu -> siku -> tangan di keyboard (koordinat lokal figur, skala 0.7)
   const limb = (a: Vector3, b: Vector3, r: number, mat: MeshStandardMaterial | MeshPhysicalMaterial) => {
     const m = new Mesh(new CapsuleGeometry(r, a.distanceTo(b), 8, 14), mat);
@@ -277,7 +290,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const skin = new MeshStandardMaterial({ color: 0x6b4a3a, roughness: 0.7 });
   const arms: Mesh[] = [];
   for (const sx of [-1, 1]) {
-    const sh = new Vector3(sx * 0.35, 1.3, -0.02), el = new Vector3(sx * 0.44, 1.02, -0.22), wr = new Vector3(sx * 0.17, 1.13, -0.62);
+    const sh = new Vector3(sx * 0.345, 1.2, -0.02), el = new Vector3(sx * 0.44, 1.02, -0.22), wr = new Vector3(sx * 0.17, 1.13, -0.62);
     const upper = limb(sh, el, 0.078, cloth), fore = limb(el, wr, 0.07, cloth);
     const cuff = limb(wr.clone().add(new Vector3(-sx * 0.02, 0, 0.05)), wr, 0.074, rib);
     const hand = new Mesh(new BoxGeometry(0.11, 0.04, 0.15), skin); hand.position.copy(wr).add(new Vector3(-sx * 0.02, -0.02, -0.1)); hand.rotation.y = sx * 0.25;
@@ -300,7 +313,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   }
   const arm = [-1, 1].map((sx) => { const m = new Mesh(new BoxGeometry(0.05, 0.03, 0.3), dark); m.position.set(sx * 0.34, 0.86, 0.06); return m; });
   const armPost = [-1, 1].map((sx) => { const m = new Mesh(new BoxGeometry(0.03, 0.22, 0.03), dark); m.position.set(sx * 0.34, 0.74, 0.12); return m; });
-  fig.add(body, hem, flap, ...shoulders, hood, ...arms, seat, back, post, ...chairBase, ...arm, ...armPost);
+  fig.add(body, hem, ...shoulders, hood, ...arms, seat, back, post, ...chairBase, ...arm, ...armPost);
   fig.traverse((o) => { (o as Mesh).castShadow = true; });
   fig.position.set(0, 0, 0.5); fig.scale.setScalar(0.7);
   scene.add(fig);
@@ -523,7 +536,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   mug.position.set(0.72, 0.79 + 0.048, -0.06); mug.rotation.y = -0.2; scene.add(mug);
 
   // ubin lantai berventilasi yang menyala (cold aisle) di depan kedua rak
-  const ventMat = new MeshBasicMaterial({ map: tileTex, color: 0x6fa8ff, transparent: true, opacity: 0.55, toneMapped: false, depthWrite: false });
+  const ventMat = new MeshBasicMaterial({ map: tileTex, color: new Color(accent).multiplyScalar(0.55), transparent: true, opacity: 0.4, toneMapped: false, depthWrite: false });
   const ventTex = tileTex.clone(); ventTex.repeat.set(1, 1); ventTex.needsUpdate = true; ventMat.map = ventTex;
   for (const [x, z] of [[-2.0, -0.2], [-2.0, 0.4], [2.0, 0.3], [2.0, 0.9], [-1.4, 0.4], [1.4, 0.9]] as const) {
     const v = new Mesh(new PlaneGeometry(0.6, 0.6), ventMat); v.rotation.x = -Math.PI / 2; v.position.set(x, 0.004, z); scene.add(v);
@@ -552,6 +565,24 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const deskGlow = new Mesh(new PlaneGeometry(3.3, 1.1), deskMat); deskGlow.rotation.x = -Math.PI / 2; deskGlow.position.set(0, 0.7915, -0.35); scene.add(deskGlow);
   const lampGlowMat = addMat(lightTex(256, 256, (g) => { blob(g, 128, 60, 60, 60, "255,214,150", 0.9); blob(g, 128, 110, 118, 146, "255,196,120", 0.32); }), 0.55);
   const lampGlow = new Mesh(new PlaneGeometry(1.1, 1.1), lampGlowMat); lampGlow.position.set(-0.2, 1.95, 0.46); scene.add(lampGlow);
+
+  // kerucut cahaya lampu gantung: satu bidang transparan bertepi lembut (bukan volumetrik sungguhan, jadi murah)
+  const coneMat = addMat(lightTex(256, 256, (g) => {
+    const im = g.createImageData(256, 256);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
+      const v = y / 255, half = 0.1 + v * 0.36, d = Math.abs(x / 255 - 0.5) / half;
+      const a = d >= 1 ? 0 : Math.pow(1 - d * d, 1.6) * Math.pow(1 - v, 1.25) * Math.min(1, v * 14);
+      const o = (y * 256 + x) * 4; im.data[o] = 255; im.data[o + 1] = 208; im.data[o + 2] = 145; im.data[o + 3] = a * 255;
+    }
+    g.putImageData(im, 0, 0);
+  }), 0.44);
+  const cone = new Mesh(new PlaneGeometry(1.9, 1.5), coneMat); cone.position.set(-0.2, 1.47, 0.3); if (!mobile) scene.add(cone); // HP: dilewati, hemat GPU
+  // pantulan tiga layar di lantai mengilap di depan meja
+  const reflMat = addMat(lightTex(512, 256, (g) => {
+    blob(g, 120, 96, 78, 96, "255,96,96", 0.42); blob(g, 256, 110, 96, 110, "190,210,240", 0.42); blob(g, 392, 96, 78, 96, "120,235,165", 0.3);
+    g.globalCompositeOperation = "destination-out"; g.fillStyle = "rgba(0,0,0,.4)"; for (let y = 0; y < 256; y += 48) g.fillRect(0, y, 512, 3); // sela ubin
+  }), 0.85);
+  const refl = new Mesh(new PlaneGeometry(3.4, 2.1), reflMat); refl.rotation.x = -Math.PI / 2; refl.position.set(0, 0.006, 1.25); if (!mobile) scene.add(refl);
 
   // cahaya: layar menerangi dari depan (siluet), aksen dari samping, sedikit ambient
   scene.add(new AmbientLight(0xffffff, 0.08));
@@ -598,7 +629,17 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
 
   let raf = 0, last = performance.now(), acc = 0, t = 0;
   let zoom: { t0: number; from: Vector3; fov0: number } | null = null;
-  const target = new Vector3(0, 1.4, 0.15);
+  // jalur masuk: naik sedikit, lewat di atas bahu kanan, lalu tepat di depan monitor tengah
+  const wayA = new Vector3(0.5, 1.82, 1.7), wayB = new Vector3(0.46, 1.6, 0.5), target = new Vector3(0, 1.28, 0.17);
+  const bez = (out: Vector3, a: Vector3, u: number) => {
+    const w = 1 - u; return out.set(0, 0, 0).addScaledVector(a, w * w * w).addScaledVector(wayA, 3 * w * w * u).addScaledVector(wayB, 3 * w * u * u).addScaledVector(target, u * u * u);
+  };
+  const landRect = (): LandRect => {
+    camera.updateMatrixWorld();
+    const a = new Vector3(-W / 2, 1.28 + H / 2, -0.598).project(camera), b = new Vector3(W / 2, 1.28 - H / 2, -0.598).project(camera);
+    const x0 = Math.max(0, (a.x + 1) / 2 * innerWidth), x1 = Math.min(innerWidth, (b.x + 1) / 2 * innerWidth), y0 = Math.max(0, (1 - a.y) / 2 * innerHeight), y1 = Math.min(innerHeight, (1 - b.y) / 2 * innerHeight);
+    return { left: x0, top: y0, width: x1 - x0, height: y1 - y0 };
+  };
   const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 
   const edge = new Vector3();
@@ -618,17 +659,17 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
       const lift = 1 - tap;
       a.position.y = armY[k]! + lift * (t - tapAt[side]! < 0.6 ? 1 : 0.4) * [0.008, 0.016, 0.022, 0.026][part]!;
     });
-    hood.rotation.x = -0.3 + Math.sin(t * 2.2) * 0.025;
+    hood.rotation.x = -0.1 + Math.sin(t * 2.2) * 0.02;
     kbMat.emissiveIntensity = 0.05 + Math.max(0, 1 - (t - kbFlash) / 0.08) * 0.3;
-    { const fl = Math.random() < 0.012 ? 0.25 : 1; floorLight.intensity = 16 * fl; lampMat.color.setScalar(fl < 1 ? 0.35 : 1); lampGlowMat.opacity = 0.55 * fl; }
+    { const fl = Math.random() < 0.012 ? 0.25 : 1; floorLight.intensity = 16 * fl; lampMat.color.setScalar(fl < 1 ? 0.35 : 1); const out = zoom ? Math.max(0, 1 - (now - zoom.t0) / 700) : 1; lampGlowMat.opacity = 0.55 * fl * out; coneMat.opacity = 0.44 * fl * out; }
     body.rotation.z = Math.sin(t * 6) * 0.012;
     leds.forEach((l) => { if (Math.random() < 0.06) l.visible = !l.visible; });
     if (zoom) {
-      const k = Math.min(1, (now - zoom.t0) / 1500), e = ease(k);
-      camera.position.lerpVectors(zoom.from, target, e);
-      camera.fov = zoom.fov0 + (34 - zoom.fov0) * e; camera.updateProjectionMatrix();
-      camera.lookAt(look.x, look.y + (1.28 - look.y) * e, look.z);
-      if (k >= 1) { finish(); return; }
+      const k = Math.min(1, (now - zoom.t0) / 1900), e = ease(k);
+      bez(camera.position, zoom.from, e);
+      camera.fov = zoom.fov0 + (50 - zoom.fov0) * e; camera.updateProjectionMatrix();
+      camera.lookAt(look.x, look.y + (1.28 - look.y) * Math.min(1, e * 1.5), look.z);
+      if (k >= 1) { screens[1]!.flush(); renderer.render(scene, camera); finish(landRect()); return; }
     } else {
       // sorot monitor yang sedang disebut suara: monitor lain meredup, kamera bergeser pelan ke arahnya
       focusAmt += ((focusIdx >= 0 ? 1 : 0) - focusAmt) * Math.min(1, dt * 3);
@@ -645,19 +686,19 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   raf = requestAnimationFrame(loop);
 
   let done = false;
-  function finish() {
+  function finish(land?: LandRect) {
     if (done) return; done = true;
     cancelAnimationFrame(raf); removeEventListener("resize", resize);
-    onDone();
+    onDone(land);
     setTimeout(() => {
       scene.traverse((o) => { const m = o as Mesh; m.geometry?.dispose(); const mat = m.material as MeshBasicMaterial | undefined; mat?.map?.dispose(); mat?.dispose?.(); });
       renderer.dispose(); renderer.forceContextLoss(); rain.remove(); removeEventListener("resize", sizeRain);
     }, 900);
   }
   return {
-    enter() { if (!zoom && !done) { focusIdx = -1; glassMats.forEach((gm) => gm.color.setScalar(1)); screens[1]!.setWave(null); zoom = { t0: performance.now(), from: camera.position.clone(), fov0: camera.fov }; } },
+    enter() { if (!zoom && !done) { focusIdx = -1; glassMats.forEach((gm) => gm.color.setScalar(1)); screens[1]!.setWave(null); screens[1]!.take(["putu@lab:~$ ssh putu@lab", "ACCESS GRANTED", "putu@lab:~$ ./portfolio", "putu@lab:~$ "]); zoom = { t0: performance.now(), from: camera.position.clone(), fov0: camera.fov }; } },
     focus(i: number) { focusIdx = i; },
     wave(d: Uint8Array | null) { screens[1]!.setWave(d); },
-    skip: finish,
+    skip: () => finish(),
   };
 }

@@ -3,7 +3,7 @@
 import {
   Scene, PerspectiveCamera, WebGLRenderer, BufferGeometry, BufferAttribute,
   Points, PointsMaterial, LineSegments, LineBasicMaterial, Color, Group, Fog,
-  AdditiveBlending, CanvasTexture, Vector3,
+  AdditiveBlending, CanvasTexture, Vector2, Vector3,
 } from "three";
 
 export interface SceneHandle { setAccent(hex: string, fg?: string, bg?: string): void }
@@ -76,6 +76,15 @@ export function startScene(canvas: HTMLCanvasElement, { reduced = false, calm = 
   const pkMat = new PointsMaterial({ size: 0.22, map: dotTex, transparent: true, depthWrite: false, blending: AdditiveBlending, color: 0xffb000 });
   root.add(new Points(pkGeo, pkMat));
 
+  // jaringan memudar di belakang teks hero (kiri layar), tetap terlihat di tepi dan sekitar terminal.
+  // Dihitung di shader, bukan mask CSS: mask di kanvas penuh terbukti menurunkan fps.
+  const view = { value: new Vector2(1, 1) }, fadeOn = { value: 0 };
+  for (const m of [nodeMat, lineMat, pkMat]) m.onBeforeCompile = (sh) => {
+    sh.uniforms.uView = view; sh.uniforms.uFade = fadeOn;
+    sh.fragmentShader = "uniform vec2 uView; uniform float uFade;\n" + sh.fragmentShader.replace("#include <opaque_fragment>",
+      "#include <opaque_fragment>\n  { vec2 q = (gl_FragCoord.xy / uView - vec2(.26, .5)) / vec2(.40, .52); gl_FragColor.a *= mix(1., mix(.1, 1., smoothstep(.55, 1., length(q))), uFade); }");
+  };
+
   // --- interaksi: parallax mouse + scroll
   let mx = 0, my = 0, sy = 0;
   addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
@@ -105,6 +114,7 @@ export function startScene(canvas: HTMLCanvasElement, { reduced = false, calm = 
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false);
+    renderer.getDrawingBufferSize(view.value); fadeOn.value = !calm && w > 860 ? 1 : 0;
     camera.aspect = w / h;
     camera.position.z = w < 700 ? 22 : 16;
     camera.updateProjectionMatrix();

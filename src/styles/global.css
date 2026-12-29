@@ -916,3 +916,7 @@ main a:not(.btn):not(.soc):not(.scroll-hint), .role, .motd, .sec .num, .proj-hea
   .ow-list .ow-s { grid-column: 3; white-space: nowrap; }
   .ow-ev { grid-column: 2 / -1; grid-row: 2; }
 }
+
+/* ---------- transisi intro -> terminal, jaringan 3D, scroll hint ---------- */
+.intro-ghost { position: fixed; z-index: 101; margin: 0; max-width: none; max-height: none; pointer-events: none; animation: none; contain: strict; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.scroll-hint { bottom: 46px; }                               /* di atas status bar, sebelumnya terpotong */
