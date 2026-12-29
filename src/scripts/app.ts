@@ -124,7 +124,7 @@ const COMMANDS: Record<string, Cmd> = {
     print(`<span class="dim">more hidden commands:</span> <span class="hi">help -a</span>`);
   } },
   whoami: { d: "c_whoami", f: () => { print(`<span class="hi">${esc(D.profile.name)}</span> · ${esc(D.profile.role)}`); D.about.forEach((p) => print(esc(p))); } },
-  ls: { d: "c_ls", f: () => print(D.projects.map((p) => `<span class="hi">${p.id.padEnd(14)}</span>${esc(p.kind.padEnd(10))}${esc(p.title)}`).join("\n") + `\n\n${t("cat_more")}`) },
+  ls: { d: "c_ls", f: () => print(D.projects.filter((p) => !p.title.startsWith("TODO")).map((p) => `<span class="hi">${p.id.padEnd(14)}</span>${esc(p.kind.padEnd(10))}${esc(p.title)}`).join("\n") + `\n\n${t("cat_more")}`) },
   cat: { d: "c_cat", f: (a) => {
     if (a[0] === "cv.pdf" || a[0] === "cv") return COMMANDS.cv!.f([]);
     if (a[0] === "photo.jpg" || a[0] === "photo") {
@@ -216,7 +216,7 @@ const COMMANDS: Record<string, Cmd> = {
   } },
   neofetch: { hidden: true, f: () => {
     const n = Object.values(D.skills).flat().length;
-    print(`<span class="hi">${esc(D.profile.handle)}@lab</span>\n----------\nOS       PortfolioOS 2.0 x86_64\nRole     ${esc(D.profile.role)}\nShell    zsh (web)\nProjects ${D.projects.length}\nSkills   ${n}\nCerts    ${D.certs}\nUptime   ${Math.round(performance.now() / 1000)}s\nTheme    ${theme}`);
+    print(`<span class="hi">${esc(D.profile.handle)}@lab</span>\n----------\nOS       PortfolioOS 2.0 x86_64\nRole     ${esc(D.profile.role)}\nProjects ${D.projects.filter((p) => !p.title.startsWith("TODO")).length}\nSkills   ${n}\nUptime   ${Math.round(performance.now() / 1000)}s\nTheme    ${theme}`);
   } },
   id: { hidden: true, f: () => print(isRoot ? "uid=0(root) gid=0(root) groups=0(root)" : `uid=1000(${esc(D.profile.handle)}) gid=1000(${esc(D.profile.handle)}) groups=1000(${esc(D.profile.handle)}),27(sudo?no),998(blue-team),999(data)`) },
   uptime: { hidden: true, f: () => print(` ${new Date().toTimeString().slice(0, 8)} up ${Math.round(performance.now() / 1000)}s,  1 user (you),  load average: 0.42, 0.13, 0.37`) },
@@ -282,6 +282,27 @@ function initTerminal() {
   $("#focus-term")?.addEventListener("click", () => { $("#term")?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" }); input.focus({ preventScroll: true }); });
   print(`Last login: ${new Date().toLocaleString("en-GB")} on ttys001`);
   print(t("term_intro"));
+  void demoTerminal();
+}
+// mengetik dua perintah asli sendiri supaya terminal hero tidak kosong; batal begitu pengunjung memakainya
+async function demoTerminal() {
+  const term = $("#term");
+  if (!input || !body || !term) return;
+  let stop = false; const cancel = () => { if (!stop) { stop = true; input.value = ""; } };
+  ["pointerdown", "keydown", "focusin"].forEach((e) => term.addEventListener(e, cancel, { once: true }));
+  await sleep(400); // beri waktu blok intro memutuskan tampil atau tidak
+  while (document.querySelector("#intro") && !document.querySelector<HTMLElement>("#intro")!.hidden) await sleep(300);
+  await sleep(700);
+  if (stop) return;
+  body.setAttribute("aria-live", "off"); body.innerHTML = "";
+  for (const cmd of ["neofetch", "ls"]) {
+    for (let i = 1; i <= cmd.length && !stop && !reduced; i++) { input.value = cmd.slice(0, i); await sleep(70 + Math.random() * 60); }
+    if (!reduced) await sleep(250);
+    if (stop) break;
+    input.value = ""; run(cmd); hist.pop(); hIdx = hist.length;
+    if (!reduced) await sleep(700);
+  }
+  body.setAttribute("aria-live", "polite");
 }
 
 // ------------------------------------------------------------------ command palette (Ctrl+K / ⌘K)
