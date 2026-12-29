@@ -1,0 +1,6 @@
+# RFC 9116. Cara melaporkan celah keamanan di situs ini.
+# TODO: ganti email, lalu perbarui Expires paling lambat setahun sekali.
+Contact: mailto:you@example.com
+Expires: 2027-11-27T00:00:00.000Z
+Preferred-Languages: id, en
+Canonical: https://putu-lab.vercel.app/.well-known/security.txt

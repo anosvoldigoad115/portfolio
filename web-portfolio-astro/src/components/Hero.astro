@@ -1,0 +1,55 @@
+---
+import { type Lang, useT, L } from "../i18n/ui";
+import { profile, motd } from "../data/content";
+import Socials from "./Socials.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+---
+<section class="hero" aria-labelledby="hero-name">
+  <div class="hero-left">
+    <pre class="boot" id="boot" aria-hidden="true"></pre>
+    <div class="hero-copy" id="hero-copy">
+      <p class="kicker"><span class="dot"></span><span>{L(profile.status, lang)}</span> · <span>{L(profile.location, lang)}</span></p>
+      <h1 id="hero-name" class="glitch" data-text={profile.name}>{profile.name}</h1>
+      <p class="role">{L(profile.role, lang)}</p>
+      <p class="motd" id="motd" aria-label="motd"><span class="dim">motd:</span> <span id="motd-text">{motd[0]}</span></p>
+      <p class="tagline">{L(profile.tagline, lang)}</p>
+      <div class="cta">
+        <a class="btn primary" href="#projects">{t("cta_projects")}</a>
+        <a class="btn" href={profile.cv} data-cv>cat cv.pdf</a>
+        <button class="btn ghost" type="button" id="focus-term"><span>{t("cta_term")}</span> <kbd>/</kbd></button>
+      </div>
+      <Socials />
+    </div>
+  </div>
+  <div class="term" id="term" role="region" aria-label="Interactive terminal">
+    <div class="term-bar">
+      <span class="lights"><i></i><i></i><i></i></span>
+      <span class="term-title">{profile.handle}@lab: ~ — zsh</span>
+      <span class="dim">80×24</span>
+    </div>
+    <div class="term-body" id="term-body" aria-live="polite"></div>
+    <form class="term-input" id="term-form" autocomplete="off">
+      <label for="term-in" class="prompt" id="term-prompt">{profile.handle}@lab:~$</label>
+      <input id="term-in" spellcheck="false" autocapitalize="off" aria-label="Type a command, e.g. help" />
+    </form>
+  </div>
+  <dialog class="cvx" id="cv-dlg" aria-labelledby="cv-title">
+    <div class="cvx-banner">classified // personnel record</div>
+    <div class="cvx-head">
+      <span id="cv-title"><span class="dim">file</span> #LAB-0001 · <b>curriculum vitae</b></span>
+      <button class="cvx-x" type="button" data-close aria-label="Close">×</button>
+    </div>
+    <div class="cvx-body">
+      <span class="cvx-stamp" aria-hidden="true">declassified<small>for recruiters</small></span>
+      <img src="/cv/cv-1.jpg" width="1406" height="1988" alt="CV page 1" loading="lazy" decoding="async" />
+      <img src="/cv/cv-2.jpg" width="1406" height="1988" alt="CV page 2" loading="lazy" decoding="async" />
+    </div>
+    <div class="cvx-foot">
+      <span class="dim">phone redacted · full copy on request</span>
+      <span class="cvx-acts"><a class="btn primary" href={profile.cv} download>download.pdf</a><button class="btn" type="button" data-close>close</button></span>
+    </div>
+  </dialog>
+  <a class="scroll-hint" href="#projects">{t("scroll")} ↓</a>
+</section>

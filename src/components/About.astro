@@ -1,5 +1,6 @@
 ---
 import { type Lang, useT, L } from "../i18n/ui";
+import DocHead from "./DocHead.astro";
 import { profile, about, projects, skills } from "../data/content";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -14,7 +15,7 @@ const facts: [string, string][] = [
 ];
 ---
 <section id="about" class="block about">
-  <h2 class="sec"><span class="num">00</span> whoami</h2>
+  <DocHead lang={lang} no="00" page={1} title="doc_about" cmd="whoami" />
   <div class="about-grid">
     <div class="about-main">
       <figure class="dossier" aria-label="personnel file">

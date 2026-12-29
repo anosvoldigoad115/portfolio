@@ -829,3 +829,19 @@ main a:not(.btn):not(.soc):not(.scroll-hint), .role, .motd, .sec .num, .proj-hea
   --bg: #0b0b0c; --bg-2: #121214; --panel: rgba(12,12,12,.86); --line: #34302e; --fg: #ece8e4; --dim: #9c938f; --faint: #6b625e;
   --acc: #e5232d; --acc-rgb: 229, 35, 45; --acc-t: #ff5a62;
 }
+
+/* ---------- kepala berkas tiap bagian (DocHead.astro) ---------- */
+.doc { margin: 0 0 34px; }
+.doc-strip { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 0; padding: 7px 0; border-block: 1px solid color-mix(in srgb, var(--dim) 38%, transparent); font-size: 12px; letter-spacing: .06em; color: var(--dim); }
+.doc-strip span:last-child { text-align: right; }
+.doc-strip .tlp { background: #000; color: #fff; padding: 1px 9px; font-weight: 700; letter-spacing: .04em; outline: 1px solid rgba(255,255,255,.22); }
+.doc-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 22px; }
+.doc-t { margin: 0 0 4px; font-size: clamp(26px, 3.2vw, 38px); line-height: 1.12; font-weight: 800; letter-spacing: -.03em; }
+.doc-t::first-letter { text-transform: uppercase; }
+.doc .sec { margin: 0; gap: 9px; }
+.doc .sec::after { display: none; }
+.doc-bar { flex: none; color: var(--dim); opacity: .75; margin-bottom: 4px; }
+@media (max-width: 700px) { .doc-bar { display: none; } .doc-strip { font-size: 11px; letter-spacing: 0; gap: 8px; } .doc-row { margin-top: 16px; } }
+@media print { .doc-strip, .doc-bar { display: none; } }
+.doc-strip i { font-style: normal; }
+@media (max-width: 420px) { .doc-strip i { display: none; } }

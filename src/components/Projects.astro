@@ -1,5 +1,6 @@
 ---
 import { type Lang, useT, L, localePath } from "../i18n/ui";
+import DocHead from "./DocHead.astro";
 import { projects } from "../data/content";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -14,7 +15,7 @@ const preview: Record<string, string[]> = {
 };
 ---
 <section id="projects" class="block">
-  <h2 class="sec"><span class="num">01</span> ls ~/projects</h2>
+  <DocHead lang={lang} no="01" page={2} title="nav_projects" cmd="ls ~/projects" />
   <div class="filters" id="filters" role="toolbar" aria-label="Filter">
     {kinds.map((k, i) => <button type="button" data-k={k} aria-pressed={i === 0 ? "true" : "false"}>{k === "all" ? t("all") : k}</button>)}
   </div>

@@ -1,5 +1,6 @@
 ---
 import { type Lang, useT } from "../i18n/ui";
+import DocHead from "./DocHead.astro";
 import { skills } from "../data/content";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -14,7 +15,7 @@ function lum(hex: string) {
 const brand = (icon: string) => { const h = BRAND[icon]; return h && lum(h) > 0.06 ? `--brand:#${h};` : ""; };
 ---
 <section id="skills" class="block">
-  <h2 class="sec"><span class="num">02</span> skills --list</h2>
+  <DocHead lang={lang} no="02" page={3} title="nav_skills" cmd="skills --list" />
   <p class="legend">
     {(["daily", "project", "learning"] as const).map((l) => <span class="lg"><span class={`lvdot ${l}`}></span> <span>{t(`lv_${l}`)}</span></span>)}
   </p>

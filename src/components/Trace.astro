@@ -1,12 +1,13 @@
 ---
 // "Apa yang bisa dilihat situs ini tentang Anda": edukasi privasi, 100% di browser, tidak ada data yang dikirim.
 import { type Lang, useT } from "../i18n/ui";
+import DocHead from "./DocHead.astro";
 interface Props { lang: Lang }
 const t = useT(Astro.props.lang);
 const keys = ["tz", "lang", "platform", "screen", "cpu", "mem", "touch", "scheme", "motion", "net", "gpu", "ref", "dnt", "fp"];
 ---
 <section id="trace" class="block trace">
-  <h2 class="sec"><span class="num">05</span> trace --self</h2>
+  <DocHead lang={Astro.props.lang} no="A" page={6} title="doc_trace" cmd="trace --self" />
   <div class="trace-grid">
     <div>
       <p class="trace-note">{t("trace_note")}</p>

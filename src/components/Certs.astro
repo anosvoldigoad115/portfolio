@@ -1,5 +1,6 @@
 ---
 import { type Lang, useT, L } from "../i18n/ui";
+import DocHead from "./DocHead.astro";
 import { certs } from "../data/content";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -7,7 +8,7 @@ const t = useT(lang);
 ---
 {certs.length > 0 && (
   <section id="certs" class="block">
-    <h2 class="sec"><span class="num">03</span> ls /etc/certs</h2>
+    <DocHead lang={lang} no="03" page={4} title="nav_certs" cmd="ls /etc/certs" />
     <div class="certs">
       {certs.map((c) => (
         <article class={`cert reveal ${c.status}`}>

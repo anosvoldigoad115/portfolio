@@ -1,0 +1,21 @@
+---
+import { type Lang, useT } from "../i18n/ui";
+import DocHead from "./DocHead.astro";
+import { profile } from "../data/content";
+import Socials from "./Socials.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const links: [string, string, string][] = [
+  ["email", `mailto:${profile.email}`, profile.email],
+  ["cv", profile.cv, "cv.pdf"],
+  ["security", "/.well-known/security.txt", "security.txt"],
+];
+---
+<section id="contact" class="block contact">
+  <DocHead lang={lang} no="05" page={7} title="nav_contact" cmd={`ssh ${profile.handle}@contact`} />
+  <p class="big" set:html={t("contact_big").replace('href="#"', `href="mailto:${profile.email}"`)} />
+  <ul class="links">{links.map(([k, href, label]) => <li><span class="dim">{k}:</span> <a href={href}>{label}</a></li>)}</ul>
+  <Socials big />
+  <p class="contact-quote" aria-label="No system is safe. Assume breach, verify everything."><span class="q">no system <b>is safe.</b></span><span class="s">assume breach · verify everything</span></p>
+</section>

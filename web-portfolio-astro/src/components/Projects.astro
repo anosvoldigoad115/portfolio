@@ -1,0 +1,41 @@
+---
+import { type Lang, useT, L, localePath } from "../i18n/ui";
+import DocHead from "./DocHead.astro";
+import { projects } from "../data/content";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const kinds = ["all", ...new Set(projects.map((p) => p.kind))];
+// cuplikan terminal saat kursor di atas kartu: perintah nyata dari tiap project, tanpa angka hasil yang belum diukur
+const preview: Record<string, string[]> = {
+  "soc-lab": ["$ systemctl is-active wazuh-manager", "active", "$ ./atomic.sh T1110.001   # ssh brute force", "$ tail -f alerts.json | jq -c '.rule.description'", "> \"sshd: brute force attempt\""],
+  "harga-pangan": ["$ python extract.py --date today", "$ dbt build -s +fct_harga", "  PASS not_null_price", "  PASS unique_date_region", "$ psql -c 'select max(date) from fct_harga'"],
+  homelab: ["$ vagrant up", "$ ansible-playbook site.yml --diff", "$ wg show wg0 latest-handshakes", "$ restic snapshots --latest 1", "> backup verified"],
+  scraper: ["$ scrapy crawl listings -O out.jsonl", "# work in progress"],
+};
+---
+<section id="projects" class="block">
+  <DocHead lang={lang} no="01" page={2} title="nav_projects" cmd="ls ~/projects" />
+  <div class="filters" id="filters" role="toolbar" aria-label="Filter">
+    {kinds.map((k, i) => <button type="button" data-k={k} aria-pressed={i === 0 ? "true" : "false"}>{k === "all" ? t("all") : k}</button>)}
+  </div>
+  <div class="projects" id="project-list">
+    {projects.map((p, i) => (
+      <article class="proj reveal" data-kind={p.kind} id={`p-${p.id}`}>
+        <div class="proj-head"><span><span class="kind">{p.kind}</span> / {String(i + 1).padStart(2, "0")}</span><span>{p.year}</span></div>
+        <h3>{L(p.title, lang)}</h3>
+        <p>{L(p.summary, lang)}</p>
+        <dl class="metrics">
+          {p.metrics.map(([k, v]) => <div><dt>{L(k, lang)}</dt><dd class:list={{ na: v == null }}>{v == null ? t("na") : L(v, lang)}</dd></div>)}
+        </dl>
+        <div class="tags">{p.stack.map((s) => <span>{s}</span>)}</div>
+        {preview[p.id] && <pre class="proj-term" aria-hidden="true">{preview[p.id]!.map((l, k) => <span class:list={["l", { cmd: l.startsWith("$") }]} style={`--k:${k}`}>{l}</span>)}</pre>}
+        <div class="proj-links">
+          {p.repo ? <a href={p.repo} target="_blank" rel="noopener">{t("source")} ↗</a> : <span class="off">{t("source_soon")}</span>}
+          {p.demo && <a href={p.demo} target="_blank" rel="noopener">demo ↗</a>}
+          <a class="cs-link" href={localePath(lang, `/projects/${p.id}/`)}>{t("case_study")}</a>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>
