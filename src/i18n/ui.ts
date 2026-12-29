@@ -11,6 +11,7 @@ export const DEFAULT_LANG: Lang = "en";
 export const UI: Record<Lang, Record<string, string>> = {
   en: {
     doc_about: "profile", doc_trace: "what this site can see", net_note: "Drawn from the lab's config files. Not live traffic.", net_text: "text version",
+    doc_owasp: "this site vs OWASP Top 10", ow_covered: "controls in place", ow_partial: "partly covered", ow_gap: "not done", ow_na: "not applicable", ow_note: "I checked this site against the current OWASP Top 10, gaps included. It is a self-assessment, not a certification. \"Controls in place\" means they exist and passed my own basic tests, not that they can't be bypassed.", ow_src: "Category names from",
     trace_btn: "run scan", trace_rerun: "scan again", trace_note: "Everything below is read by your own browser and never leaves it. It's roughly what any website can see without asking.",
     trace_k_tz: "timezone", trace_k_lang: "languages", trace_k_platform: "platform", trace_k_screen: "screen", trace_k_cpu: "CPU threads", trace_k_mem: "device memory",
     trace_k_touch: "touch", trace_k_scheme: "color scheme", trace_k_motion: "reduced motion", trace_k_net: "network", trace_k_gpu: "GPU (WebGL)", trace_k_ref: "came from",
@@ -44,6 +45,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   id: {
     doc_about: "profil", doc_trace: "yang bisa dilihat situs ini", net_note: "Digambar dari file konfigurasi lab. Bukan trafik langsung.", net_text: "versi teks",
+    doc_owasp: "situs ini vs OWASP Top 10", ow_covered: "kontrol terpasang", ow_partial: "sebagian", ow_gap: "belum ada", ow_na: "tidak berlaku", ow_note: "Saya mengecek situs ini terhadap OWASP Top 10 terbaru, termasuk celahnya. Ini penilaian mandiri, bukan sertifikasi. \"Kontrol terpasang\" berarti pengamannya ada dan lolos tes dasar saya, bukan berarti tidak bisa ditembus.", ow_src: "Nama kategori dari",
     trace_btn: "jalankan scan", trace_rerun: "scan ulang", trace_note: "Semua data di bawah dibaca oleh browser Anda sendiri dan tidak dikirim ke mana pun. Kira-kira inilah yang bisa dilihat situs mana pun tanpa minta izin.",
     trace_k_tz: "zona waktu", trace_k_lang: "bahasa", trace_k_platform: "platform", trace_k_screen: "layar", trace_k_cpu: "thread CPU", trace_k_mem: "memori perangkat",
     trace_k_touch: "layar sentuh", trace_k_scheme: "mode warna", trace_k_motion: "kurangi animasi", trace_k_net: "jaringan", trace_k_gpu: "GPU (WebGL)", trace_k_ref: "datang dari",
@@ -78,6 +80,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   // DE dan RU: terjemahan mesin oleh asisten AI. Minta penutur asli mengecek sebelum dipakai melamar.
   de: {
     doc_about: "profil", doc_trace: "was diese Seite sieht", net_note: "Aus den Konfigurationsdateien des Labs gezeichnet. Kein Live-Traffic.", net_text: "Textversion",
+    doc_owasp: "diese Seite vs. OWASP Top 10", ow_covered: "Schutz vorhanden", ow_partial: "teilweise", ow_gap: "fehlt", ow_na: "nicht zutreffend", ow_note: "Ich habe diese Seite anhand der aktuellen OWASP Top 10 geprüft, Lücken inklusive. Eine Selbsteinschätzung, keine Zertifizierung. „Schutz vorhanden“ heißt: vorhanden und von mir grundlegend getestet, nicht unüberwindbar.", ow_src: "Kategorienamen aus",
     skip: "Zu den Projekten springen", nav_projects: "projekte", nav_skills: "skills", nav_certs: "zertifikate", nav_log: "log", nav_contact: "kontakt",
     cta_projects: "./projekte-ansehen", cta_term: "terminal öffnen", scroll: "scrollen",
     facts_location: "ort", facts_role: "rolle", facts_projects: "projekte", facts_tools: "tools", facts_status: "status",
@@ -105,6 +108,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   ru: {
     doc_about: "профиль", doc_trace: "что видит этот сайт", net_note: "Построено по файлам конфигурации лаборатории. Это не живой трафик.", net_text: "текстовая версия",
+    doc_owasp: "этот сайт и OWASP Top 10", ow_covered: "защита есть", ow_partial: "частично", ow_gap: "не сделано", ow_na: "неприменимо", ow_note: "Я проверил этот сайт по актуальному списку OWASP Top 10, включая пробелы. Это самооценка, а не сертификация. «Защита есть» значит, что она настроена и прошла мои базовые тесты, а не что её нельзя обойти.", ow_src: "Названия категорий:",
     skip: "Перейти к проектам", nav_projects: "проекты", nav_skills: "навыки", nav_certs: "сертификаты", nav_log: "лог", nav_contact: "контакты",
     cta_projects: "./смотреть-проекты", cta_term: "открыть терминал", scroll: "листать",
     facts_location: "город", facts_role: "роль", facts_projects: "проекты", facts_tools: "инструменты", facts_status: "статус",
@@ -132,6 +136,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   zh: {
     doc_about: "个人档案", doc_trace: "本站能看到什么", net_note: "根据实验室配置文件绘制，并非实时流量。", net_text: "文字版",
+    doc_owasp: "本站对照 OWASP Top 10", ow_covered: "已有防护", ow_partial: "部分覆盖", ow_gap: "未完成", ow_na: "不适用", ow_note: "我用最新的 OWASP Top 10 检查了本站，并列出不足之处。这是自我评估，不是认证。“已有防护”表示措施已到位并通过了我的基本测试，不代表无法绕过。", ow_src: "类别名称来自",
     skip: "跳到项目",
     nav_projects: "项目",
     nav_skills: "技能",
@@ -220,6 +225,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   es: {
     doc_about: "perfil", doc_trace: "lo que ve este sitio", net_note: "Dibujado a partir de los archivos de configuración del laboratorio. No es tráfico en vivo.", net_text: "versión en texto",
+    doc_owasp: "este sitio y el OWASP Top 10", ow_covered: "con controles", ow_partial: "parcial", ow_gap: "pendiente", ow_na: "no aplica", ow_note: "Revisé este sitio con el OWASP Top 10 actual, incluidas las carencias. Es una autoevaluación, no una certificación. «Con controles» significa que existen y pasaron mis pruebas básicas, no que sean infranqueables.", ow_src: "Nombres de categorías de",
     skip: "Saltar a proyectos",
     nav_projects: "proyectos",
     nav_skills: "habilidades",
@@ -308,6 +314,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   fr: {
     doc_about: "profil", doc_trace: "ce que ce site peut voir", net_note: "Dessiné à partir des fichiers de configuration du labo. Pas de trafic en direct.", net_text: "version texte",
+    doc_owasp: "ce site face à l'OWASP Top 10", ow_covered: "protégé", ow_partial: "partiel", ow_gap: "pas fait", ow_na: "sans objet", ow_note: "J'ai vérifié ce site avec l'OWASP Top 10 actuel, lacunes comprises. C'est une auto-évaluation, pas une certification. « Protégé » veut dire que les protections existent et ont passé mes tests de base, pas qu'elles sont infaillibles.", ow_src: "Noms des catégories :",
     skip: "Aller aux projets",
     nav_projects: "projets",
     nav_skills: "compétences",
@@ -396,6 +403,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   ja: {
     doc_about: "プロフィール", doc_trace: "このサイトから見える情報", net_note: "ラボの設定ファイルから作成した図です。実際の通信ではありません。", net_text: "テキスト版",
+    doc_owasp: "このサイトと OWASP Top 10", ow_covered: "対策あり", ow_partial: "一部対応", ow_gap: "未対応", ow_na: "対象外", ow_note: "最新の OWASP Top 10 でこのサイトを点検し、不足点も載せています。自己評価であり、認証ではありません。「対策あり」は、対策があり自分の基本テストを通ったという意味で、突破できないという意味ではありません。", ow_src: "カテゴリ名の出典：",
     skip: "プロジェクトへ移動",
     nav_projects: "プロジェクト",
     nav_skills: "スキル",
@@ -484,6 +492,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   ko: {
     doc_about: "프로필", doc_trace: "이 사이트가 볼 수 있는 정보", net_note: "랩 설정 파일을 바탕으로 그렸습니다. 실시간 트래픽이 아닙니다.", net_text: "텍스트 버전",
+    doc_owasp: "이 사이트와 OWASP Top 10", ow_covered: "대책 있음", ow_partial: "일부 대응", ow_gap: "미대응", ow_na: "해당 없음", ow_note: "최신 OWASP Top 10으로 이 사이트를 점검하고 부족한 점도 적었습니다. 자체 평가이며 인증이 아닙니다. '대책 있음'은 대책이 있고 제 기본 테스트를 통과했다는 뜻이지, 뚫을 수 없다는 뜻이 아닙니다.", ow_src: "카테고리 이름 출처:",
     skip: "프로젝트로 이동",
     nav_projects: "프로젝트",
     nav_skills: "기술",
@@ -572,6 +581,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   pt: {
     doc_about: "perfil", doc_trace: "o que este site consegue ver", net_note: "Desenhado a partir dos arquivos de configuração do lab. Não é tráfego ao vivo.", net_text: "versão em texto",
+    doc_owasp: "este site e o OWASP Top 10", ow_covered: "com controles", ow_partial: "parcial", ow_gap: "não feito", ow_na: "não se aplica", ow_note: "Verifiquei este site com o OWASP Top 10 atual, incluindo as lacunas. É uma autoavaliação, não uma certificação. “Com controles” significa que existem e passaram nos meus testes básicos, não que sejam invioláveis.", ow_src: "Nomes das categorias de",
     skip: "Ir para projetos",
     nav_projects: "projetos",
     nav_skills: "habilidades",

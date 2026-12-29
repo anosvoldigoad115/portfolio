@@ -1,9 +1,9 @@
 /* TEAM */
-Built by: Putu (TODO: nama lengkap)
-Location: Bali, Indonesia
+Built by: Aditya Warman
+Location: Jakarta, Indonesia
 
 /* SITE */
-Stack: HTML, CSS, vanilla JS, Three.js
+Stack: Astro, TypeScript, Three.js
 Font: JetBrains Mono
 Icons: Simple Icons (CC0)
 Hint: the terminal has hidden commands.

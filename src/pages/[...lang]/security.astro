@@ -1,0 +1,34 @@
+---
+// /security/: penilaian mandiri situs ini terhadap OWASP Top 10:2025. Ditautkan dari bagian kontak.
+import Base from "../../layouts/Base.astro";
+import Header from "../../components/Header.astro";
+import Owasp from "../../components/Owasp.astro";
+import StatusBar from "../../components/StatusBar.astro";
+import Palette from "../../components/Palette.astro";
+import { LANGS, DEFAULT_LANG, useT, localePath, type Lang } from "../../i18n/ui";
+import { profile } from "../../data/content";
+import { clientData, toJson } from "../../data/client";
+
+export function getStaticPaths() {
+  return LANGS.map((l) => ({ params: { lang: l === DEFAULT_LANG ? undefined : l }, props: { lang: l } }));
+}
+const { lang } = Astro.props as { lang: Lang };
+const t = useT(lang);
+const path = "/security/";
+const title = t("doc_owasp");
+---
+<Base lang={lang} title={`${title[0]!.toUpperCase()}${title.slice(1)} · ${profile.handle}@lab`} description={t("ow_note")} path={path}>
+  <canvas id="net" aria-hidden="true" data-calm></canvas>
+  <div class="scan" aria-hidden="true"></div>
+  <Header lang={lang} path={path} home={false} />
+  <main id="security">
+    <Owasp lang={lang} />
+    <nav class="block cs-nav" aria-label="Back"><a href={`${localePath(lang, "/")}#contact`}>← {t("nav_contact")}</a></nav>
+  </main>
+  <StatusBar lang={lang} label="[lab] 1:audit*" section="~/security" />
+  <Palette lang={lang} />
+  <script type="application/json" id="pf-data" set:html={toJson(clientData(lang, path))} />
+  <script>
+    import "../../scripts/app";
+  </script>
+</Base>

@@ -2,8 +2,8 @@
 // Kepala berkas tiap bagian: strip nomor berkas + penanda distribusi + halaman, lalu judul dan perintahnya.
 // TLP:CLEAR = penanda resmi FIRST untuk informasi yang boleh dibagikan bebas. Tanpa nama atau lambang lembaga mana pun.
 import { type Lang, useT } from "../i18n/ui";
-interface Props { lang: Lang; no: string; page: number; title: string; cmd: string }
-const { lang, no, page, title, cmd } = Astro.props;
+interface Props { lang: Lang; no: string; page: number; title: string; cmd: string; of?: number; h?: "h1" | "h2" }
+const { lang, no, page, title, cmd, of, h: H = "h2" } = Astro.props;
 const t = useT(lang);
 const PAGES = 7;
 const ref = `LAB-0001-${no}`;
@@ -24,11 +24,11 @@ for (const ch of `*${ref}*`) {
   <p class="doc-strip">
     <span><i>FILE </i>LAB-0001/{no}</span>
     <span class="tlp" title="Traffic Light Protocol: may be shared freely">TLP:CLEAR</span>
-    <span>PAGE {page} OF {PAGES}</span>
+    <span>PAGE {page} OF {of ?? PAGES}</span>
   </p>
   <div class="doc-row">
     <div>
-      <h2 class="doc-t">{t(title)}</h2>
+      <H class="doc-t">{t(title)}</H>
       <p class="sec"><span class="num">$</span> {cmd}</p>
     </div>
     <svg class="doc-bar" viewBox={`0 0 ${x - 1} 26`} width={(x - 1)} height="26" aria-hidden="true" shape-rendering="crispEdges"><path d={bars.join("")} fill="currentColor" /></svg>

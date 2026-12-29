@@ -1,5 +1,5 @@
 ---
-import { type Lang, useT } from "../i18n/ui";
+import { type Lang, localePath, useT } from "../i18n/ui";
 import DocHead from "./DocHead.astro";
 import { profile } from "../data/content";
 import Socials from "./Socials.astro";
@@ -10,6 +10,7 @@ const links: [string, string, string][] = [
   ["email", `mailto:${profile.email}`, profile.email],
   ["cv", profile.cv, "cv.pdf"],
   ["security", "/.well-known/security.txt", "security.txt"],
+  ["audit", localePath(lang, "/security/"), t("doc_owasp")],
 ];
 ---
 <section id="contact" class="block contact">

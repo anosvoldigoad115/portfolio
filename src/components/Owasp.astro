@@ -1,0 +1,26 @@
+---
+// Situs ini dicek terhadap OWASP Top 10:2025, termasuk celah yang belum ditutup. Bukan sertifikasi, tanpa logo OWASP.
+import { type Lang, L, useT } from "../i18n/ui";
+import { owasp, OWASP_URL, REPO_FILE } from "../data/owasp";
+import DocHead from "./DocHead.astro";
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = useT(lang);
+const count = (["covered", "partial", "gap", "na"] as const).map((s) => [s, owasp.filter((o) => o.status === s).length] as const);
+---
+<section id="owasp" class="block owasp">
+  <DocHead lang={lang} no="B" page={1} of={1} h="h1" title="doc_owasp" cmd="audit --self --owasp 2025" />
+  <p class="ow-note">{t("ow_note")}</p>
+  <p class="ow-sum">{count.map(([s, n]) => <span class={`ow-s ${s}`}><b>{n}</b> {t(`ow_${s}`)}</span>)}</p>
+  <ol class="ow-list">
+    {owasp.map((o) => (
+      <li>
+        <span class="ow-id">{o.id}</span>
+        <a class="ow-name" lang="en" href={`${OWASP_URL}${o.slug}/`} target="_blank" rel="noopener">{o.name}</a>
+        <span class={`ow-s ${o.status}`}>{t(`ow_${o.status}`)}</span>
+        <p class="ow-ev">{L(o.note, lang)}{o.file && <> <a href={REPO_FILE + o.file} target="_blank" rel="noopener">{o.file.split("/").pop()} ↗</a></>}</p>
+      </li>
+    ))}
+  </ol>
+  <p class="ow-src">{t("ow_src")} <a href={OWASP_URL} target="_blank" rel="noopener">OWASP Top 10:2025</a>, © OWASP Top 10 Team.</p>
+</section>
