@@ -493,7 +493,8 @@ void gitlog();
     };
     const close = (rect?: { left: number; top: number; width: number; height: number }) => {
       try { sessionStorage.setItem("pf:intro", "1"); if (txStarted) localStorage.setItem("pf:intro-full", "1"); } catch { /* */ }
-      stopTx(false);
+      // mendarat di beranda: biarkan suara menyelesaikan "Look around.", hanya subtitle & gelombang yang berhenti. Esc: suara memudar
+      if (rect && audio && !audio.paused) { running = false; cancelAnimationFrame(raf); ov.classList.remove("tx"); audio = null; } else stopTx();
       document.body.style.overflow = "";
       const landed = rect ? land(rect) : false;
       setTimeout(() => { ov.classList.add("out"); void decryptName(); }, landed ? 230 : 0);

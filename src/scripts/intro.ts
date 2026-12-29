@@ -252,7 +252,6 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   };
   const fig = new Group();
   const rib = new MeshStandardMaterial({ color: 0x15151a, roughness: 0.95, bumpMap: knitTex, bumpScale: 1.4 });
-  const seamMat = new MeshStandardMaterial({ color: 0x17171c, roughness: 1 });
   // torso ramping berbentuk V (pinggang kecil, bahu lebar), bukan tong
   const bodyProfile = [[0, 0], [0.245, 0.0], [0.235, 0.1], [0.25, 0.26], [0.29, 0.44], [0.315, 0.57], [0.3, 0.66], [0.22, 0.73], [0.11, 0.78], [0.0, 0.79]].map(([x, y]) => new Vector2(x!, y!));
   const body = new Mesh(folds(new LatheGeometry(bodyProfile, 56), 0.02), cloth); body.position.y = 0.66; body.scale.set(1.18, 1, 0.66); body.rotation.x = -0.14;
@@ -278,9 +277,6 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   // tudung: tepi bawah melebar dan jatuh di punggung, menyempit di leher, puncak sedikit meruncing ke belakang
   const hood = new Mesh(loft([[-0.075, 0.262, 0.25, 0.02], [-0.02, 0.25, 0.245, 0.02], [0.04, 0.222, 0.225, 0.01], [0.12, 0.222, 0.232, 0], [0.21, 0.226, 0.24, 0], [0.3, 0.208, 0.228, 0.01], [0.375, 0.165, 0.19, 0.03], [0.425, 0.1, 0.125, 0.055], [0.448, 0.0, 0.0, 0.075]], 56, 0.022, 0.075), cloth);
   hood.position.set(0, 1.4, -0.03);
-  // jahitan tengah tudung + jahitan bahu (garis gelap tipis)
-  const seamCurve = new CatmullRomCurve3([new Vector3(0, -0.09, 0.262), new Vector3(0, 0.05, 0.238), new Vector3(0, 0.2, 0.243), new Vector3(0, 0.32, 0.23), new Vector3(0, 0.41, 0.16)]);
-  const seam = new Mesh(new TubeGeometry(seamCurve, 24, 0.002, 4, false), seamMat); hood.add(seam);
     // lengan ditekuk: bahu -> siku -> tangan di keyboard (koordinat lokal figur, skala 0.7)
   const limb = (a: Vector3, b: Vector3, r: number, mat: MeshStandardMaterial | MeshPhysicalMaterial) => {
     const m = new Mesh(new CapsuleGeometry(r, a.distanceTo(b), 8, 14), mat);
