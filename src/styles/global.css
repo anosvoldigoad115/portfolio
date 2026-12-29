@@ -805,3 +805,22 @@ h1 { overflow-wrap: anywhere; }
 
 /* teks penting yang tadinya terlalu redup (kontras di bawah 4.5:1) */
 .metrics dd.na, .proj-links .off { color: var(--dim); }
+
+/* ---------- gradasi latar: cahaya aksen turun dari atas, warnanya mengikuti tema ----------
+   Satu lapisan fixed tanpa animasi, jadi tidak menambah kerja saat scroll. */
+:root { --glow: .2; --acc-t: var(--acc); }                  /* --acc-t = aksen untuk teks kecil */
+:root[data-theme="signal"] { --glow: .34; --acc-t: #ff5a62; --dim: #9c938f; } /* merah lebih terang: tetap terbaca di atas gradasi merah */
+:root[data-theme="paper"] { --glow: .12; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(var(--acc-rgb), var(--glow)) 0, rgba(var(--acc-rgb), calc(var(--glow) * .42)) 34%, transparent 72%);
+}
+:root[data-theme] main > .block { background: none; }
+:root:not([data-theme="paper"]) :is(.proj, .skill, .cert) { background: color-mix(in srgb, var(--bg) 66%, transparent); }
+.projects { background: none; }
+#net { transition: opacity .4s; }
+#net.dim-net { opacity: .28; }                              /* lewat hero: jaringan 3D diredupkan agar tidak lewat di belakang teks */
+main a:not(.btn):not(.soc):not(.scroll-hint), .role, .motd, .sec .num, .proj-head .kind, .log .tag, .skill-group h3 span,
+.term-body .hi, .term-body a, .term-body .cmd b, .prompt, .gitlog .sha, .boot .warn { color: var(--acc-t); }
+:root[data-theme="midnight"] :is(.proj-head .kind, .log .tag) { color: var(--acc-2); }
+@media print { body::before { display: none; } }

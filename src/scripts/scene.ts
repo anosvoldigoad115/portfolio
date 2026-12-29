@@ -79,7 +79,8 @@ export function startScene(canvas: HTMLCanvasElement, { reduced = false, calm = 
   // --- interaksi: parallax mouse + scroll
   let mx = 0, my = 0, sy = 0;
   addEventListener("pointermove", (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
-  addEventListener("scroll", () => { sy = scrollY / innerHeight; }, { passive: true });
+  const onScroll = () => { sy = scrollY / innerHeight; canvas.classList.toggle("dim-net", sy > 0.6); };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
   // klik di area kosong: "ping" dari node terdekat, paket menyebar dari situ
   const v = new Vector3();
