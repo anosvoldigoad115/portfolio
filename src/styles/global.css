@@ -63,7 +63,7 @@ main { position: relative; z-index: 2; }
 /* ---------- header ---------- */
 .top {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 24px;
-  padding: 14px var(--gut); background: color-mix(in srgb, var(--bg) 88%, transparent);
+  padding: 14px var(--gut); background: color-mix(in srgb, var(--bg) 95%, transparent);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
 }
 .brand { color: var(--fg); font-weight: 700; letter-spacing: -.02em; }
@@ -552,7 +552,6 @@ h1 { overflow-wrap: anywhere; }
 .dz-photo { position: relative; width: 160px; margin: 0 auto 10px; }
 .dz-photo img, .dz-photo svg { display: block; width: 160px; height: 160px; object-fit: cover; border: 1px solid var(--line); filter: grayscale(1) contrast(1.15); }
 .dz-stamp { position: absolute; right: -14px; bottom: 14px; transform: rotate(-14deg); padding: 2px 8px; border: 2px solid #e5484d; color: #e5484d; font-weight: 800; font-size: 13px; letter-spacing: .18em; text-transform: uppercase; opacity: .9; mix-blend-mode: screen; }
-:root[data-theme="paper"] .dz-stamp { mix-blend-mode: multiply; color: #b3261e; border-color: #b3261e; }
 .dz-fields { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; }
 .dz-fields dt { color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
 .dz-fields dd { margin: 0; overflow-wrap: anywhere; }
@@ -775,7 +774,7 @@ h1 { overflow-wrap: anywhere; }
 
 /* ---------- kartu project: cuplikan terminal saat hover ---------- */
 .proj { overflow: hidden; }
-.proj-term { position: absolute; left: 0; right: 0; bottom: 44px; margin: 0; padding: 12px 26px 14px; min-height: 118px; background: rgba(6,6,6,.96); border-top: 1px solid rgba(var(--acc-rgb), .5); font: 12px/1.6 var(--mono, "JetBrains Mono", monospace); color: var(--dim); white-space: pre; overflow: hidden; pointer-events: none; transform: translateY(calc(100% + 44px)); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.proj-term { position: absolute; left: 0; right: 0; bottom: 44px; margin: 0; padding: 12px 26px 14px; min-height: 118px; background: #060606; border-top: 1px solid rgba(var(--acc-rgb), .5); font: 12px/1.6 var(--mono, "JetBrains Mono", monospace); color: var(--dim); white-space: pre; overflow: hidden; pointer-events: none; transform: translateY(calc(100% + 44px)); transition: transform .35s cubic-bezier(.2,.7,.2,1); }
 .proj-term::before { content: "● ● ●"; display: block; margin-bottom: 4px; font-size: 9px; letter-spacing: .2em; color: var(--faint); }
 .proj-term .l { display: block; width: 0; overflow: hidden; }
 .proj-term .l.cmd { color: var(--fg); }
@@ -824,3 +823,9 @@ main a:not(.btn):not(.soc):not(.scroll-hint), .role, .motd, .sec .num, .proj-hea
 .term-body .hi, .term-body a, .term-body .cmd b, .prompt, .gitlog .sha, .boot .warn { color: var(--acc-t); }
 :root[data-theme="midnight"] :is(.proj-head .kind, .log .tag) { color: var(--acc-2); }
 @media print { body::before { display: none; } }
+
+/* tema terang: bagian yang selalu berlatar gelap (terminal kartu, popup CV, intro) tetap memakai warna teks gelap-mode */
+:root[data-theme="paper"] :is(.proj-term, .cvx, .intro) {
+  --bg: #0b0b0c; --bg-2: #121214; --panel: rgba(12,12,12,.86); --line: #34302e; --fg: #ece8e4; --dim: #9c938f; --faint: #6b625e;
+  --acc: #e5232d; --acc-rgb: 229, 35, 45; --acc-t: #ff5a62;
+}
