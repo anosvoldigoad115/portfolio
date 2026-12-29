@@ -1,0 +1,86 @@
+---
+/* Peta jaringan homelab. Semua alur diambil dari repo homelab-as-code:
+   inventory/hosts.yml, nftables.conf.j2, host_vars/*, prometheus.yml.j2, backup_client. */
+import { useT, type Lang } from "../i18n/ui";
+const { lang } = Astro.props as { lang: Lang };
+const t = useT(lang);
+
+type Pt = [number, number];
+const hosts: Record<string, [string, string]> = {
+  peer: ["10.10.20.0/24", "VPN peer"],
+  mgmt: [".10", "Ansible"], ns1: [".11", "Unbound"], gw: [".12", "WG+nftables"],
+  mon: [".13", "Prometheus"], svc: [".14", "Forgejo"], backup: [".15", "restic"],
+};
+const flows = [
+  { id: "ansible", label: "ansible", rule: "mgmt → gw, ns1, mon, svc, backup · tcp 22 (ssh)" },
+  { id: "metrics", label: "metrics", rule: "mon → every host · tcp 9100 (node_exporter), scraped by Prometheus" },
+  { id: "dns", label: "dns", rule: "every host → ns1 · port 53, zone lab.home.arpa" },
+  { id: "vpn", label: "vpn", rule: "peer → gw · udp 51820, then only mon:3000, svc:3000, ns1:53. Everything else: drop" },
+  { id: "backup", label: "backup", rule: "svc → backup · restic over sftp, every day at 02:00" },
+];
+// [alur, titik-titik, lengkung mendatar, lengkung tegak]
+const E: [string, string[], number, number][] = [
+  ["ansible", ["mgmt", "gw"], 0, 0], ["ansible", ["mgmt", "ns1"], 0, 0], ["ansible", ["mgmt", "mon"], -14, 14],
+  ["ansible", ["mgmt", "svc"], 0, 0], ["ansible", ["mgmt", "backup"], 0, 70],
+  ["metrics", ["mon", "gw"], 0, 0], ["metrics", ["mon", "ns1"], 0, 0], ["metrics", ["mon", "svc"], 0, 0],
+  ["metrics", ["mon", "backup"], 0, 0], ["metrics", ["mon", "mgmt"], 14, -14],
+  ["dns", ["gw", "ns1"], -16, 10], ["dns", ["mgmt", "ns1"], -26, 0], ["dns", ["mon", "ns1"], 10, 16],
+  ["dns", ["svc", "ns1"], 0, 70], ["dns", ["backup", "ns1"], 0, 14],
+  ["vpn", ["peer", "gw", "mon"], 0, -12], ["vpn", ["peer", "gw", "svc"], 0, -130], ["vpn", ["peer", "gw", "ns1"], -34, 0],
+  ["backup", ["svc", "backup"], 0, 0],
+];
+const views = [
+  { cls: "nm-wide", w: 860, h: 420, nw: 146, nh: 56, lan: [196, 16, 648, 388], lanAt: [832, 36, "end"],
+    at: { peer: [84, 210], gw: [292, 210], mgmt: [520, 66], mon: [520, 210], svc: [752, 210], ns1: [330, 358], backup: [704, 358] } as Record<string, Pt> },
+  { cls: "nm-tall", w: 360, h: 560, nw: 112, nh: 56, lan: [2, 92, 356, 462], lanAt: [348, 112, "end"],
+    at: { peer: [180, 34], gw: [180, 150], mgmt: [66, 256], svc: [294, 256], mon: [180, 366], ns1: [66, 500], backup: [294, 500] } as Record<string, Pt> },
+].map((v) => ({
+  ...v,
+  edges: E.map(([flow, pts, bx, by0], i) => {
+    // di HP kotak mon ada di tengah: garis svc-ns1 dan mgmt-backup melengkung di bawahnya
+    const by = v.cls === "nm-tall" ? (by0 === 70 ? 212 : by0 < -20 ? by0 / 3 : by0) : by0;
+    let d = "", len = 0;
+    pts.forEach((n, k) => {
+      const [x, y] = v.at[n]!;
+      if (!k) { d = `M${x} ${y}`; return; }
+      const [px, py] = v.at[pts[k - 1]!]!;
+      len += Math.hypot(x - px, y - py);
+      const bend = k === pts.length - 1;
+      d += bend && (bx || by) ? ` Q${(x + px) / 2 + bx} ${(y + py) / 2 + by} ${x} ${y}` : ` L${x} ${y}`;
+    });
+    const dur = Math.max(2, len / 105);
+    return { flow, d, dur: dur.toFixed(2), begin: (-(i * 0.73) % dur).toFixed(2), half: (-(i * 0.73) % dur - dur / 2).toFixed(2) };
+  }),
+}));
+---
+<figure class="netmap">
+  <fieldset class="nm-pick">
+    <legend class="sr">{t("case_arch")}</legend>
+    {[{ id: "all", label: t("all") }, ...flows].map((f, i) => (
+      <label><input type="radio" name="nm-flow" value={f.id} checked={i === 0} /><span>{f.label}</span></label>
+    ))}
+  </fieldset>
+  {views.map((v) => (
+    <svg class={v.cls} viewBox={`0 0 ${v.w} ${v.h}`} aria-hidden="true">
+      <rect class="nm-lan" x={v.lan[0]} y={v.lan[1]} width={v.lan[2]} height={v.lan[3]} rx="4" />
+      <text class="nm-net" x={v.lanAt[0]} y={v.lanAt[1]} text-anchor={v.lanAt[2] as "end"}>10.10.10.0/24</text>
+      {v.edges.map((e) => (
+        <g class={`nm-f f-${e.flow}`}>
+          <path d={e.d} />
+          <circle r="3.6"><animateMotion dur={`${e.dur}s`} begin={`${e.begin}s`} repeatCount="indefinite" path={e.d} /></circle>
+          <circle class="two" r="3.6"><animateMotion dur={`${e.dur}s`} begin={`${e.half}s`} repeatCount="indefinite" path={e.d} /></circle>
+        </g>
+      ))}
+      {Object.entries(v.at).map(([n, [x, y]]) => (
+        <g class:list={["nm-n", { out: n === "peer" }]} transform={`translate(${x - v.nw / 2} ${y - v.nh / 2})`}>
+          <rect width={v.nw} height={v.nh} rx="3" />
+          <text class="nm-h" x="10" y="23">{n === "peer" ? "laptop" : n}</text>
+          {n !== "peer" && <text class="nm-ip" x={v.nw - 10} y="23" text-anchor="end">{hosts[n]![0]}</text>}
+          <text class="nm-r" x="10" y="43">{hosts[n]![1]}</text>
+        </g>
+      ))}
+    </svg>
+  ))}
+  <ul class="nm-rules">{flows.map((f) => <li class={`r-${f.id}`}><b>{f.label}</b> {f.rule}</li>)}</ul>
+  <figcaption>{t("net_note")}</figcaption>
+</figure>

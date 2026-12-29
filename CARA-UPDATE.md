@@ -1,6 +1,6 @@
 # Cara update situs (putu-lab.vercel.app)
 
-1. Copy **isi** folder zip baru ke `C:\Users\Warman\web-portfolio-astro` (Replace).
+1. Klik kanan zip baru > **Extract All**, isi tujuan `C:\Users\Warman\web-portfolio-astro`, lalu pilih **Replace**. Isi zip langsung file proyek, tanpa folder pembungkus.
 
 2. Buka CMD, cek:
 ```

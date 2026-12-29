@@ -10,7 +10,7 @@ export const DEFAULT_LANG: Lang = "en";
 
 export const UI: Record<Lang, Record<string, string>> = {
   en: {
-    doc_about: "profile", doc_trace: "what this site can see",
+    doc_about: "profile", doc_trace: "what this site can see", net_note: "Drawn from the lab's config files. Not live traffic.", net_text: "text version",
     trace_btn: "run scan", trace_rerun: "scan again", trace_note: "Everything below is read by your own browser and never leaves it. It's roughly what any website can see without asking.",
     trace_k_tz: "timezone", trace_k_lang: "languages", trace_k_platform: "platform", trace_k_screen: "screen", trace_k_cpu: "CPU threads", trace_k_mem: "device memory",
     trace_k_touch: "touch", trace_k_scheme: "color scheme", trace_k_motion: "reduced motion", trace_k_net: "network", trace_k_gpu: "GPU (WebGL)", trace_k_ref: "came from",
@@ -43,7 +43,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     case_back: "back to projects", case_nf: "Project not found.", repo_soon: "repo: soon",
   },
   id: {
-    doc_about: "profil", doc_trace: "yang bisa dilihat situs ini",
+    doc_about: "profil", doc_trace: "yang bisa dilihat situs ini", net_note: "Digambar dari file konfigurasi lab. Bukan trafik langsung.", net_text: "versi teks",
     trace_btn: "jalankan scan", trace_rerun: "scan ulang", trace_note: "Semua data di bawah dibaca oleh browser Anda sendiri dan tidak dikirim ke mana pun. Kira-kira inilah yang bisa dilihat situs mana pun tanpa minta izin.",
     trace_k_tz: "zona waktu", trace_k_lang: "bahasa", trace_k_platform: "platform", trace_k_screen: "layar", trace_k_cpu: "thread CPU", trace_k_mem: "memori perangkat",
     trace_k_touch: "layar sentuh", trace_k_scheme: "mode warna", trace_k_motion: "kurangi animasi", trace_k_net: "jaringan", trace_k_gpu: "GPU (WebGL)", trace_k_ref: "datang dari",
@@ -77,7 +77,7 @@ export const UI: Record<Lang, Record<string, string>> = {
   },
   // DE dan RU: terjemahan mesin oleh asisten AI. Minta penutur asli mengecek sebelum dipakai melamar.
   de: {
-    doc_about: "profil", doc_trace: "was diese Seite sieht",
+    doc_about: "profil", doc_trace: "was diese Seite sieht", net_note: "Aus den Konfigurationsdateien des Labs gezeichnet. Kein Live-Traffic.", net_text: "Textversion",
     skip: "Zu den Projekten springen", nav_projects: "projekte", nav_skills: "skills", nav_certs: "zertifikate", nav_log: "log", nav_contact: "kontakt",
     cta_projects: "./projekte-ansehen", cta_term: "terminal öffnen", scroll: "scrollen",
     facts_location: "ort", facts_role: "rolle", facts_projects: "projekte", facts_tools: "tools", facts_status: "status",
@@ -104,7 +104,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     case_back: "zurück zu den Projekten", case_nf: "Projekt nicht gefunden.", repo_soon: "repo: bald",
   },
   ru: {
-    doc_about: "профиль", doc_trace: "что видит этот сайт",
+    doc_about: "профиль", doc_trace: "что видит этот сайт", net_note: "Построено по файлам конфигурации лаборатории. Это не живой трафик.", net_text: "текстовая версия",
     skip: "Перейти к проектам", nav_projects: "проекты", nav_skills: "навыки", nav_certs: "сертификаты", nav_log: "лог", nav_contact: "контакты",
     cta_projects: "./смотреть-проекты", cta_term: "открыть терминал", scroll: "листать",
     facts_location: "город", facts_role: "роль", facts_projects: "проекты", facts_tools: "инструменты", facts_status: "статус",
@@ -131,7 +131,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     case_back: "назад к проектам", case_nf: "Проект не найден.", repo_soon: "репо: скоро",
   },
   zh: {
-    doc_about: "个人档案", doc_trace: "本站能看到什么",
+    doc_about: "个人档案", doc_trace: "本站能看到什么", net_note: "根据实验室配置文件绘制，并非实时流量。", net_text: "文字版",
     skip: "跳到项目",
     nav_projects: "项目",
     nav_skills: "技能",
@@ -219,7 +219,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     repo_soon: "仓库：即将公开",
   },
   es: {
-    doc_about: "perfil", doc_trace: "lo que ve este sitio",
+    doc_about: "perfil", doc_trace: "lo que ve este sitio", net_note: "Dibujado a partir de los archivos de configuración del laboratorio. No es tráfico en vivo.", net_text: "versión en texto",
     skip: "Saltar a proyectos",
     nav_projects: "proyectos",
     nav_skills: "habilidades",
@@ -307,7 +307,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     repo_soon: "repo: pronto",
   },
   fr: {
-    doc_about: "profil", doc_trace: "ce que ce site peut voir",
+    doc_about: "profil", doc_trace: "ce que ce site peut voir", net_note: "Dessiné à partir des fichiers de configuration du labo. Pas de trafic en direct.", net_text: "version texte",
     skip: "Aller aux projets",
     nav_projects: "projets",
     nav_skills: "compétences",
@@ -395,7 +395,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     repo_soon: "dépôt : bientôt",
   },
   ja: {
-    doc_about: "プロフィール", doc_trace: "このサイトから見える情報",
+    doc_about: "プロフィール", doc_trace: "このサイトから見える情報", net_note: "ラボの設定ファイルから作成した図です。実際の通信ではありません。", net_text: "テキスト版",
     skip: "プロジェクトへ移動",
     nav_projects: "プロジェクト",
     nav_skills: "スキル",
@@ -483,7 +483,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     repo_soon: "リポジトリ: 近日公開",
   },
   ko: {
-    doc_about: "프로필", doc_trace: "이 사이트가 볼 수 있는 정보",
+    doc_about: "프로필", doc_trace: "이 사이트가 볼 수 있는 정보", net_note: "랩 설정 파일을 바탕으로 그렸습니다. 실시간 트래픽이 아닙니다.", net_text: "텍스트 버전",
     skip: "프로젝트로 이동",
     nav_projects: "프로젝트",
     nav_skills: "기술",
@@ -571,7 +571,7 @@ export const UI: Record<Lang, Record<string, string>> = {
     repo_soon: "저장소: 곧 공개",
   },
   pt: {
-    doc_about: "perfil", doc_trace: "o que este site consegue ver",
+    doc_about: "perfil", doc_trace: "o que este site consegue ver", net_note: "Desenhado a partir dos arquivos de configuração do lab. Não é tráfego ao vivo.", net_text: "versão em texto",
     skip: "Ir para projetos",
     nav_projects: "projetos",
     nav_skills: "habilidades",
