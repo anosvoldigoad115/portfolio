@@ -50,10 +50,22 @@ export function initTrace(t: T, reduced: boolean) {
   const list = document.getElementById("trace-list");
   const sum = document.getElementById("trace-sum");
   if (!btn || !list || !sum) return;
+  let busy = false;
   btn.addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
     const data = await collect(t);
     const rows = [...list.querySelectorAll<HTMLElement>("div[data-k]")];
-    for (const row of rows) {
+    if (!reduced) { // garis pindai: baris terbuka saat garis melewatinya
+      const bar = document.createElement("i"); bar.className = "scanline"; list.append(bar);
+      rows.forEach((r) => { const d = r.querySelector("dd")!; d.classList.remove("hit"); d.innerHTML = '<span class="redact">████████████</span>'; });
+      const H = list.clientHeight, T0 = performance.now(), D = 2200; let k = 0;
+      await new Promise<void>((done) => { const f = (n: number) => {
+        const y = Math.min(1, (n - T0) / D) * H; bar.style.transform = `translateY(${y}px)`;
+        while (k < rows.length && rows[k]!.offsetTop + rows[k]!.offsetHeight / 2 <= y) { const d = rows[k]!.querySelector("dd")!; d.textContent = data[rows[k]!.dataset.k ?? ""] ?? t("trace_unknown"); d.classList.add("hit", "pop"); k++; }
+        if (y < H) requestAnimationFrame(f); else done(); }; requestAnimationFrame(f); });
+      bar.remove();
+    } else for (const row of rows) {
       const dd = row.querySelector("dd")!;
       const v = data[row.dataset.k ?? ""] ?? t("trace_unknown");
       dd.classList.remove("hit");
@@ -69,5 +81,6 @@ export function initTrace(t: T, reduced: boolean) {
     const known = Object.values(data).filter((v) => v !== t("trace_unknown")).length;
     sum.textContent = (sum.dataset.tpl ?? "").replace("{n}", String(known));
     btn.textContent = btn.dataset.again ?? btn.textContent;
+    busy = false;
   });
 }

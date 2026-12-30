@@ -3,6 +3,7 @@ import Base from "../../../layouts/Base.astro";
 import Header from "../../../components/Header.astro";
 import StatusBar from "../../../components/StatusBar.astro";
 import NetMap from "../../../components/NetMap.astro";
+import CaseArt from "../../../components/CaseArt.astro";
 import Palette from "../../../components/Palette.astro";
 import { LANGS, DEFAULT_LANG, L, useT, localePath, type Lang } from "../../../i18n/ui";
 import { projects, profile } from "../../../data/content";
@@ -34,7 +35,8 @@ const ld = {
   <Header lang={lang} path={path} home={false} />
   <main id="case" class="case">
     <section class="block cs-hero">
-      <p class="stamp">{t("case_file")} #{String(index + 1).padStart(3, "0")} · <span class="declass">{t("declassified")}</span></p>
+      <div class="cs-hl">
+      <p class="stamp">{t("case_file")} #{String(index + 1).padStart(3, "0")}</p>
       <p class="kicker"><a href={`${localePath(lang, "/")}#projects`}>~/projects</a> / {p.id} · {p.kind} · {p.year}</p>
       <h1 class="cs-title">{L(p.title, lang)}</h1>
       <p class="tagline">{L(p.summary, lang)}</p>
@@ -43,21 +45,24 @@ const ld = {
         {p.repo ? <a class="btn primary" href={p.repo} target="_blank" rel="noopener">git clone ↗</a> : <span class="btn" aria-disabled="true">{t("repo_soon")}</span>}
         {p.demo && <a class="btn" href={p.demo} target="_blank" rel="noopener">demo ↗</a>}
       </div>
+      </div>
+      <figure class="cs-art" aria-hidden="true"><div class="cf-art"><div class="vt" style={`view-transition-name:art-${p.id}`}><CaseArt id={p.id} /></div><span class="cf-stamp">case open</span></div></figure>
     </section>
-    <section class="block"><h2 class="sec"><span class="num">{sections[0]![0]}</span> {t(sections[0]![1])}</h2><p class="cs-p">{L(cs.problem, lang) || "TODO"}</p></section>
-    <section class="block"><h2 class="sec"><span class="num">02</span> {t("case_approach")}</h2><ul class="cs-list">{list(cs.approach).map((x) => <li>{L(x as never, lang)}</li>)}</ul></section>
-    <section class="block"><h2 class="sec"><span class="num">03</span> {t("case_arch")}</h2>{p.id === "homelab"
+    <aside class="cs-rail"><nav aria-label="Index"><p>index</p>{sections.map(([n, k]) => <a href={`#s${n}`}><b>{n}</b><span>{t(k)}</span></a>)}</nav></aside>
+    <section class="block" id="s01"><h2 class="sec"><span class="num">{sections[0]![0]}</span> {t(sections[0]![1])}</h2><p class="cs-p">{L(cs.problem, lang) || "TODO"}</p></section>
+    <section class="block" id="s02"><h2 class="sec"><span class="num">02</span> {t("case_approach")}</h2><ul class="cs-list">{list(cs.approach).map((x) => <li>{L(x as never, lang)}</li>)}</ul></section>
+    <section class="block" id="s03"><h2 class="sec"><span class="num">03</span> {t("case_arch")}</h2>{p.id === "homelab"
       ? <><NetMap lang={lang} /><details class="nm-text"><summary>{t("net_text")}</summary><pre class="cs-diagram">{cs.architecture}</pre></details></>
       : <pre class="cs-diagram">{cs.architecture ?? "TODO"}</pre>}</section>
-    <section class="block"><h2 class="sec"><span class="num">04</span> {t("case_results")}</h2>
+    <section class="block" id="s04"><h2 class="sec"><span class="num">04</span> {t("case_results")}</h2>
       <dl class="metrics cs-metrics">{p.metrics.map(([k, v]) => <div><dt>{L(k, lang)}</dt><dd class:list={{ na: v == null }}>{v == null ? t("na") : L(v, lang)}</dd></div>)}</dl>
       <p class="cs-p">{L(cs.results, lang)}</p>
     </section>
-    <section class="block"><h2 class="sec"><span class="num">05</span> {t("case_lessons")}</h2><ul class="cs-list">{list(cs.lessons).map((x) => <li>{L(x as never, lang)}</li>)}</ul></section>
-    <section class="block"><h2 class="sec"><span class="num">06</span> {t("case_next")}</h2><ul class="cs-list">{list(cs.next).map((x) => <li>{L(x as never, lang)}</li>)}</ul></section>
+    <section class="block" id="s05"><h2 class="sec"><span class="num">05</span> {t("case_lessons")}</h2><ul class="cs-list">{list(cs.lessons).map((x) => <li>{L(x as never, lang)}</li>)}</ul></section>
+    <section class="block" id="s06"><h2 class="sec"><span class="num">06</span> {t("case_next")}</h2><ul class="cs-list">{list(cs.next).map((x) => <li>{L(x as never, lang)}</li>)}</ul></section>
     <nav class="block cs-nav" aria-label="More projects">
-      <a href={localePath(lang, `/projects/${prev.id}/`)}>← {L(prev.title, lang)}</a>
-      <a href={localePath(lang, `/projects/${next.id}/`)}>{L(next.title, lang)} →</a>
+      <a href={localePath(lang, `/projects/${prev.id}/`)} class="fold" data-p={prev.id}><i>← case {String(projects.indexOf(prev) + 1).padStart(3, "0")}</i><CaseArt id={prev.id} /><b>{L(prev.title, lang)}</b></a>
+      <a href={localePath(lang, `/projects/${next.id}/`)} class="fold r" data-p={next.id}><i>case {String(projects.indexOf(next) + 1).padStart(3, "0")} →</i><CaseArt id={next.id} /><b>{L(next.title, lang)}</b></a>
     </nav>
   </main>
   <StatusBar lang={lang} label="[lab] 1:case*" section={`~/projects/${p.id}`} />

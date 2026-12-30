@@ -512,10 +512,6 @@ h1 { overflow-wrap: anywhere; }
 
 /* ---------- studi kasus: cap "case file" + garis sensor yang tersingkap ---------- */
 .stamp { display: inline-flex; align-items: center; gap: 10px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--acc-2); border: 1px solid currentColor; padding: 3px 10px; margin-bottom: 14px; }
-.declass { position: relative; display: inline-block; }
-.declass::after { content: ""; position: absolute; inset: -2px -4px; background: var(--fg); transform-origin: right; animation: declass .9s .35s cubic-bezier(.7,0,.2,1) forwards; }
-@keyframes declass { to { transform: scaleX(0); } }
-@media (prefers-reduced-motion: reduce) { .declass::after { display: none; } }
 .lang-switch a { font-size: 11px; color: var(--dim); padding: 4px 7px; display: inline-flex; align-items: center; justify-content: center; }
 .lang-switch a + a { border-left: 1px solid var(--line); }
 .lang-switch a[aria-current="true"] { background: var(--acc); color: var(--bg); }
@@ -788,7 +784,7 @@ h1 { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .proj-term .l { width: auto; animation: none !important; } }
 
 /* ---------- transisi antar halaman (View Transitions lintas dokumen; browser lama = navigasi biasa) ---------- */
-@view-transition { navigation: auto; }
+/* @view-transition ada di <head> (Base.astro) supaya selalu terbaca sebelum halaman tampil */
 ::view-transition-old(root) { animation: vt-out .22s ease both; }
 ::view-transition-new(root) { animation: vt-in .32s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes vt-out { to { opacity: 0; filter: brightness(.6); } }
@@ -1003,3 +999,61 @@ button.skill { width: 100%; font-family: inherit; line-height: inherit; color: i
 .cf-art .proj-term { inset: 0; min-height: 0; padding: 12px 16px; border-top: 0; transform: translateY(101%); }
 @media (max-width: 600px) { .projects { gap: 42px 0; padding-right: 9px; } .cf-art { height: 132px; } }
 @media print { .cf-art { display: none; } }
+
+/* ---------- intro: teks & tombol ikut menyala bersama ruangan, gelombang suara di kiri-kanan tombol ---------- */
+.intro-cta { position: relative; display: inline-block; }
+.intro .intro-wave { inset: auto; left: 50%; top: 50%; width: min(860px, calc(100vw - 24px)); height: 46px; transform: translate(-50%, -50%); opacity: 0; transition: opacity .5s; pointer-events: none; }
+.intro.tx .intro-wave { opacity: 1; }
+.intro-brand, .intro-status, .intro-enter { transition: opacity .7s, color .7s, background .7s, border-color .7s; }
+.intro:not(.lit) .intro-brand { opacity: .45; }
+.intro:not(.lit) .intro-enter:not(.live) { animation: none; color: #8d8480; background: rgba(20, 16, 16, .5); border-color: #3a2a2b; }
+.intro:not(.lit) .intro-enter:hover { color: #fff; border-color: #e5232d; }
+@media (max-width: 600px) { /* HP: sisi tombol terlalu sempit, gelombang pindah ke bawah subtitle */
+  .intro-ui .intro-sub-tx { margin-bottom: 62px; }
+  .intro .intro-wave { top: -100px; height: 38px; width: min(340px, 88vw); }
+}
+
+/* ---------- halaman proyek, ganti tema menyapu, garis pemindai ---------- */
+.vt { display: block; width: 100%; height: 100%; } .vt > .art { width: 100%; height: 100%; }
+::view-transition-group(*) { animation-duration: .55s; animation-timing-function: cubic-bezier(.3,.7,.2,1); }
+html.theming::view-transition-group(*) { animation: none; }
+html.theming::view-transition-old(root) { animation: none; z-index: 0; }
+html.theming::view-transition-new(root) { animation: sweep .8s cubic-bezier(.5,0,.2,1) both; z-index: 1; }
+html.theming .vt { view-transition-name: none !important; }
+@keyframes sweep { from { clip-path: circle(0 at var(--tx) var(--ty)); } to { clip-path: circle(150vmax at var(--tx) var(--ty)); } }
+.cs-art { margin: 0; min-width: 0; } .cs-art .cf-art { height: 300px; margin: 0; border: 1px solid var(--line); }
+.cs-rail { display: none; }
+@media (min-width: 1100px) {
+  .case { display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
+  main.case > .block { grid-column: 1; max-width: none; width: 100%; margin: 0; }
+  main.case > .cs-hero, main.case > .cs-nav { grid-column: 1 / -1; }
+  main.case > .cs-hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; }
+  main.case > .cs-hero .cs-title { font-size: clamp(34px, 4vw, 58px); }
+  .cs-rail { display: block; grid-column: 2; grid-row: 2 / span 6; padding: 60px var(--gut) 60px 0; }
+  .cs-rail nav { position: sticky; top: 110px; border-left: 1px solid var(--line); font-size: 13px; }
+  .cs-rail p { margin: 0 0 8px; padding-left: 18px; color: var(--dim); font-size: 11.5px; }
+  main .cs-rail.cs-rail nav a[href] { display: flex; gap: 12px; padding: 9px 0 9px 18px; margin-left: -1px; border-left: 2px solid transparent; color: var(--dim); text-decoration: none; transition: color .25s, border-color .25s, padding .25s; }
+  .cs-rail a b { font-weight: 400; } main .cs-rail.cs-rail nav a.past[href] { color: var(--fg); opacity: .75; } main .cs-rail.cs-rail nav a.on[href] { color: var(--acc); border-color: var(--acc); padding-left: 24px; }
+}
+.cs-nav { display: grid !important; grid-template-columns: 1fr 1fr; gap: 28px; }
+.fold b { color: var(--fg); }
+.fold { position: relative; display: grid !important; grid-template-columns: 150px 1fr; align-items: center; gap: 18px; margin-top: 26px; padding: 14px !important; border: 1px solid var(--line); background: var(--bg-2); color: var(--fg); text-decoration: none; transition: transform .25s, border-color .25s; }
+.fold i { position: absolute; left: -1px; bottom: 100%; font-style: normal; font-size: 11.5px; padding: 4px 14px; background: var(--bg-2); border: 1px solid var(--line); border-bottom: 0; color: var(--acc); }
+.fold.r { grid-template-columns: 1fr 150px; text-align: right; } .fold.r .art { order: 2; } .fold.r i { left: auto; right: -1px; }
+.fold .art { width: 150px; height: 74px; } .fold b { font-weight: 500; }
+.fold:hover { transform: translateY(-5px); border-color: var(--acc); }
+@media (max-width: 700px) { .cs-art .cf-art { height: 190px; margin-top: 26px; } .cs-nav { grid-template-columns: 1fr; } .fold { grid-template-columns: 96px 1fr; } .fold.r { grid-template-columns: 1fr 96px; } .fold .art { width: 96px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .cs-art .spin { transform-origin: 260px 80px; animation: spin 6s linear infinite; }
+  .cs-art .draw { stroke-dasharray: 1; animation: draw 5s ease-in-out infinite; }
+  .cs-art .flow { stroke-dasharray: 5 7; animation: flow 1.2s linear infinite; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes draw { 0% { stroke-dashoffset: 1; } 45%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes flow { to { stroke-dashoffset: -12; } }
+.trace-list { position: relative; overflow: hidden; }
+.scanline { position: absolute; left: 0; right: 0; top: 0; height: 2px; margin: 0; background: var(--acc); box-shadow: 0 0 18px 2px var(--acc); pointer-events: none; }
+.scanline::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: linear-gradient(transparent, rgba(var(--acc-rgb), .16)); }
+.pop { animation: pop .5s; } @keyframes pop { from { background: rgba(var(--acc-rgb), .35); } }
+@media print { .cs-art, .cs-rail, .cs-nav { display: none !important; } }
+@media (min-width: 701px) and (max-width: 1099px) { .cs-art .cf-art { margin-top: 30px; } }

@@ -8,8 +8,8 @@ const bars = [38,46,41,55,52,64,58,70,66,78,72,84];
   {id === "soc-lab" && <>
     {[28,52,76,100,124].map((r) => <circle cx="260" cy="80" r={r} class="l" />)}
     <path class="l" d="M120 80H400M260 -50V210" />
-    <path class="sweep" d="M260 80L384 80A124 124 0 0 0 347.7 -7.7Z" />
-    <path class="a" d="M260 80L347.7 -7.7" />
+    <g class="spin"><path class="sweep" d="M260 80L384 80A124 124 0 0 0 347.7 -7.7Z" />
+    <path class="a" d="M260 80L347.7 -7.7" /></g>
     {[[306,48],[212,104],[330,92],[236,40],[180,66]].map(([x,y],i) => <><circle cx={x} cy={y} r={i<2?4:2.5} class={i<2?"af":"f"} />{i<2 && <circle cx={x} cy={y} r="10" class="a" />}</>)}
     <text x="320" y="45" class="t">T1110.001</text><text x="138" y="120" class="t">T1059</text>
     
@@ -17,13 +17,13 @@ const bars = [38,46,41,55,52,64,58,70,66,78,72,84];
   {id === "harga-pangan" && <>
     {[30,60,90,120].map((y) => <path class="l" d={`M40 ${y}H490`} />)}
     {bars.map((b,i) => <><path class="f2" d={`M${62+i*36} ${130-b*.9}v${b*.9}`} /><path class="l2" d={`M${62+i*36} ${120-b*1.05}v${16+i%4*4}`} /></>)}
-    <polyline class="a" points={bars.map((b,i) => `${62+i*36},${128-b*1.05}`).join(" ")} />
+    <polyline class="a draw" pathLength="1" points={bars.map((b,i) => `${62+i*36},${128-b*1.05}`).join(" ")} />
     {bars.map((b,i) => <circle class="af" r="2.6" cx={62+i*36} cy={128-b*1.05} />)}
     <text x="42" y="20" class="t">fct_harga</text>
   </>}
   {id === "homelab" && <>
     {[0,1,2].map((k) => <g transform={`translate(${70+k*150} 14)`}><rect width="90" height="124" class="s" />{[0,1,2,3,4,5].map((u) => <><rect x="7" y={8+u*19} width="76" height="14" class="l" /><circle cx={72} cy={15+u*19} r="1.9" class={(u+k)%3===0?"af":"f"} /><path class="l" d={`M13 ${15+u*19}h30`} /></>)}</g>)}
-    <path class="a" d="M160 40h60M160 78h30v30h30M310 40h60M310 100h30v-30h30" />
+    <path class="a flow" d="M160 40h60M160 78h30v30h30M310 40h60M310 100h30v-30h30" />
     <text x="184" y="32" class="t">wg0</text>
   </>}
   {id === "scraper" && <>

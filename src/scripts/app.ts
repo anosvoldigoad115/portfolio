@@ -46,6 +46,13 @@ function applyTheme(tn: string): boolean {
   scene?.setAccent(cs.getPropertyValue("--acc").trim(), cs.getPropertyValue("--fg").trim(), cs.getPropertyValue("--bg").trim());
   return true;
 }
+function sweepTheme(tn: string) {
+  if (reduced || !document.startViewTransition || tn === theme) { applyTheme(tn); return; }
+  const r = $("#theme-btn")?.getBoundingClientRect();
+  root.style.setProperty("--tx", `${r ? r.left + r.width / 2 : innerWidth}px`); root.style.setProperty("--ty", `${r ? r.top + r.height / 2 : 0}px`);
+  root.classList.add("theming");
+  document.startViewTransition(() => { applyTheme(tn); }).finished.finally(() => root.classList.remove("theming"));
+}
 function buildThemeMenu() {
   const menu = $("#theme-menu"), btn = $("#theme-btn");
   if (!menu || !btn) return;
@@ -53,7 +60,7 @@ function buildThemeMenu() {
     <span class="sw">${THEMES[k]!.swatch.map((c) => `<i style="background:${c}"></i>`).join("")}</span>${k}<span class="dim">${THEMES[k]!.note}</span></button>`).join("");
   const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
   btn.addEventListener("click", (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
-  menu.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("button"); if (b?.dataset.theme) { applyTheme(b.dataset.theme); close(); } });
+  menu.addEventListener("click", (e) => { const b = (e.target as Element).closest<HTMLElement>("button"); if (b?.dataset.theme) { close(); sweepTheme(b.dataset.theme); } });
   addEventListener("click", (e) => { if (!(e.target as Element).closest(".menu-wrap")) close(); });
   addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
 }
@@ -329,7 +336,7 @@ function initPalette() {
   const actions = (): Action[] => [
     ...Object.entries(SECTIONS).map(([k, id]) => ({ g: t("p_go"), label: k, run: () => goto(id) })),
     ...D.projects.map((p) => ({ g: t("p_project"), label: p.title, run: () => { location.href = p.url; } })),
-    ...THEME_KEYS.map((k) => ({ g: t("p_theme"), label: k, run: () => { applyTheme(k); } })),
+    ...THEME_KEYS.map((k) => ({ g: t("p_theme"), label: k, run: () => { sweepTheme(k); } })),
     ...D.langs.map((l) => ({ g: t("p_lang"), label: l.name, run: () => { location.href = l.url; } })),
     { g: "", label: t("c_intro"), run: () => COMMANDS.intro!.f([]) },
     { g: "", label: t("p_copy"), run: () => { navigator.clipboard.writeText(D.profile.email).then(() => toast(t("p_copied")), () => { location.href = `mailto:${D.profile.email}`; }); } },
@@ -495,7 +502,10 @@ void gitlog();
     };
     let closed = false;
     // suara baru boleh mulai setelah lampu dan semua monitor menyala
-    let isLit = false, setLit = () => {}; const lit = new Promise<void>((ok) => { setLit = () => { isLit = true; ok(); }; });
+    let isLit = false, setLit = () => {}; const lit = new Promise<void>((ok) => { setLit = () => {
+      isLit = true; ov.classList.add("lit"); ok();
+      const st = $("#intro-status"); if (st) st.innerHTML = "&gt; connection established. welcome, visitor";
+    }; });
     const close = (rect?: { left: number; top: number; width: number; height: number }) => {
       closed = true;
       try { sessionStorage.setItem("pf:intro", "1"); if (txStarted) localStorage.setItem("pf:intro-full", "1"); } catch { /* */ }
@@ -549,6 +559,24 @@ void gitlog();
     let audio: HTMLAudioElement | null = null, cue = -1, raf = 0, txStarted = false, silentT0 = 0, running = false;
     // jam transmisi: waktu audio kalau bersuara, atau jam virtual kalau browser memblokir suara (subtitle tetap jalan)
     let analyser: AnalyserNode | null = null; const waveBuf = new Uint8Array(1024);
+    // kekerasan suara transmission.mp3 tiap 50 ms (0-z), dihitung dari file aslinya. Dengan ini gelombangnya tetap pas walau AudioContext diblokir
+    const ENV = "09hzzzxvxmga778c72rybinzztvusp5311110000000000000000000swlgtrrxzzscrtt7ir66aepmonc9326753100000000000000000000000000000000000ikjgboyusm9lm59cpsqlm978852000000000000000000000imqpezyuapxonnorswxe9bni955db94378841000000000036nprq9cfsnmacrmibc3ihosqg47srkbcbtvrlda56787300000000000000000000000000001uzyzzumhc6ba997410000000000000001fnmo98rupjf932466420000000000000pu6bero9mlilea74677310000000000000000017mzzppoklnb86931000000000000omspqn72fzsac86643721000000000000000000000000000002orv3fbgznfh5dturmbaa96865320000000000000000000002vzcwsrsnoof86631000";
+    const amp = (t: number) => { const x = Math.max(0, t * 20), i = Math.floor(x), v = (k: number) => (t < 0 ? 0 : parseInt(ENV[k] ?? "0", 36) / 35); return v(i) + (v(i + 1) - v(i)) * (x - i); };
+    const wcv = $<HTMLCanvasElement>("#intro-wave"), wg = wcv?.getContext("2d") ?? null;
+    // batang suara keluar dari tombol ke kiri dan kanan: yang paling dekat tombol = suara saat ini, makin jauh = sesaat sebelumnya
+    const drawWave = (t: number) => {
+      if (!wcv || !wg || !enterBtn) return;
+      const r = Math.min(2, devicePixelRatio || 1), W = wcv.clientWidth, H = wcv.clientHeight;
+      if (wcv.width !== Math.round(W * r)) { wcv.width = Math.round(W * r); wcv.height = Math.round(H * r); }
+      wg.setTransform(r, 0, 0, r, 0, 0); wg.clearRect(0, 0, W, H); wg.fillStyle = "#e5232d";
+      const x0 = wcv.offsetTop < 0 ? 2 : enterBtn.offsetWidth / 2 + 12, // HP: di atas tombol, jadi mulai dari tengah
+         n = Math.floor((W / 2 - x0) / 6);
+      for (let k = 0; k < n; k++) {
+        const q = 1 - k / n, h = Math.max(2, amp(t - k * 0.03) * (H - 4) * (0.35 + 0.65 * q));
+        wg.globalAlpha = 0.95 * Math.pow(q, 1.3);
+        wg.fillRect(W / 2 + x0 + k * 6, (H - h) / 2, 3, h); wg.fillRect(W / 2 - x0 - k * 6 - 3, (H - h) / 2, 3, h);
+      }
+    };
     const clock = () => (audio ? audio.currentTime : silentT0 ? (performance.now() - silentT0) / 1000 : 0);
     const subLoop = () => {
       if (!running || !sub) return;
@@ -556,6 +584,7 @@ void gitlog();
       // handshake dimulai ~1,6 dtk sebelum "Access granted" supaya baris ACCESS GRANTED muncul tepat bersamaan
       if (!entering && t >= GRANT_AT - 1.6) enter(true);
       for (let k = 0; k < CUES.length; k++) if (t >= CUES[k]![0]) i = k;
+      drawWave(t);
       if (analyser && audio && !audio.paused) { analyser.getByteTimeDomainData(waveBuf); ctl?.wave(waveBuf); }
       if (i >= 0) {
         const [t0, txt] = CUES[i]!; const n = Math.min(txt.length, Math.ceil((t - t0) * 28));
@@ -627,7 +656,6 @@ void gitlog();
         const acc = getComputedStyle(root).getPropertyValue("--acc").trim() || "#e5232d";
         ctl = startIntro(cv, { accent: acc, onDone: close, onLit: () => setLit() });
         if (returning) { ov.classList.add("short"); setTimeout(() => enter(), 450); }
-        const st = $("#intro-status"); if (st) st.innerHTML = "&gt; connection established. welcome, visitor";
       })
       .catch((e) => { console.warn("intro off:", e); close(); });
   } else ov?.remove();
@@ -670,3 +698,19 @@ function openCv() {
   document.addEventListener("click", (e) => { if (m.open && !m.contains(e.target as Node)) m.open = false; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && m.open) { m.open = false; m.querySelector("summary")?.focus(); } });
 })();
+
+// halaman proyek: daftar 01-06 menandai bagian yang sedang dibaca
+{ const links = [...document.querySelectorAll<HTMLAnchorElement>(".cs-rail a")];
+  if (links.length) {
+    const secs = links.map((a) => document.querySelector<HTMLElement>(a.getAttribute("href")!)!);
+    const mark = () => { let k = 0; secs.forEach((x, i) => { if (x.getBoundingClientRect().top < innerHeight * 0.4) k = i; }); if (innerHeight + scrollY >= document.body.scrollHeight - 4) k = secs.length - 1; links.forEach((a, i) => { a.classList.toggle("on", i === k); a.classList.toggle("past", i < k); }); };
+    addEventListener("scroll", mark, { passive: true }); mark();
+  } }
+// map kecil di bawah halaman proyek: gambarnya yang membesar ke halaman berikutnya, bukan gambar utama halaman ini
+{ const hero = $(".cs-art .vt"), name = hero?.style.viewTransitionName ?? "";
+  document.querySelectorAll<HTMLElement>(".fold").forEach((a) => a.addEventListener("click", () => {
+    const art = a.querySelector<SVGElement>(".art"); if (!hero || !art) return;
+    hero.style.viewTransitionName = "none"; art.style.viewTransitionName = `art-${a.dataset.p}`;
+  }));
+  addEventListener("pageshow", (e) => { if (e.persisted && hero) { hero.style.viewTransitionName = name; document.querySelectorAll<SVGElement>(".fold .art").forEach((x) => { x.style.viewTransitionName = "none"; }); } });
+}
