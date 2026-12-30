@@ -949,3 +949,36 @@ button.skill { width: 100%; font-family: inherit; line-height: inherit; color: i
   .tie-card span { font-size: 11px; }
 }
 @media print { .tie-hint, .tie-board, .tie-svg { display: none; } }
+
+/* ---------- profil: lembar ketikan yang ditarik keluar dari map ---------- */
+.about-main { gap: 0; }
+.about-main .dossier { z-index: 2; }
+.about-body {
+  --ink: #231a10; --ink-2: #66553c; --fg: var(--ink); --dim: var(--ink-2); --line: rgba(42, 28, 14, .34); --bg: #dcd3bd; --acc-t: #97161d;
+  position: relative; z-index: 1; margin: 14px 0 14px -10px; padding: 18px 30px 16px 46px; color: var(--ink);
+  background:
+    repeating-linear-gradient(92deg, rgba(70, 48, 20, .022) 0 1px, transparent 1px 4px),
+    radial-gradient(120% 90% at 100% 100%, rgba(96, 66, 28, .24), transparent 58%),
+    linear-gradient(100deg, rgba(40, 26, 10, .38) 0, transparent 34px),
+    var(--bg);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .42);
+}
+.sheet-head { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.about-body p:not(.redact-hint) { font-size: 14px; line-height: 1.66; margin-bottom: 11px; }
+.about-body .redact-hint { font-size: 12px; margin: 0 0 14px !important; }
+@media (min-width: 861px) { .about-body .facts-strip { grid-template-columns: 1fr 1.5fr 1fr .9fr 1fr; } }
+.about-body .redact { background: #17110b; color: #17110b; }
+.about-body .redact:hover { background: #b81d24; color: #b81d24; }
+.about-body .redact.open { background: rgba(184, 29, 36, .13); color: #8a1118; }
+.about-body .facts-strip { border-bottom: 0; }
+.about-body .facts-strip > div { padding-block: 11px 0; }
+.about-body .facts-strip dd { font-size: 12.5px; }
+.about-body ::selection { background: #17110b; color: #dcd3bd; }
+:root[data-theme="paper"] .about-body { --bg: #fbf8f0; box-shadow: 0 10px 26px rgba(60, 40, 10, .2); }
+@media (max-width: 860px) {
+  .about-main .dossier { margin-inline: auto; }
+  .about-body { margin: -18px 0 0; padding: 44px 20px 20px; }
+  .about-body .facts-strip > div { padding-bottom: 12px; }
+}
+@media print { .about-body { background: none; box-shadow: none; padding: 0; margin: 0; } .sheet-head { display: none; } }
+@media (max-width: 480px) { .sheet-head { font-size: 10px; letter-spacing: .06em; white-space: nowrap; } }

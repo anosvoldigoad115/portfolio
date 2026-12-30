@@ -44,6 +44,7 @@ const facts: [string, string][] = [
         <figcaption class="dz-foot">{profile.photo ? "~/photo.jpg" : "photo.jpg: pending"}</figcaption>
       </figure>
       <div class="about-body">
+        <div class="sheet-head" aria-hidden="true"><span>statement of subject</span><span>ref. LAB-0001/00</span></div>
         {about.map((p) => <p>{L(p, lang).split(/\[\[(.+?)\]\]/).map((part, i) => i % 2
           ? <button type="button" class="redact" data-secret={part} aria-label={t("redact_hint")}>{"█".repeat(Math.min(part.length, 18))}</button>
           : part)}</p>)}
