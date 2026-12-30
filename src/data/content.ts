@@ -245,6 +245,13 @@ export const certs: Cert[] = [
 
 // Skill. 'icon' = nama file di public/icons (Simple Icons, CC0). Kosongkan kalau tidak ada ikon.
 // 'level' jujur saja: "daily" (dipakai rutin), "project" (pernah dipakai di proyek), "learning".
+/** Tools yang benar-benar ada di repo tiap project (dicek dari isi repo). Dipakai untuk benang merah di bagian skills. */
+export const usedIn: Record<string, string[]> = {
+  "soc-lab": ["Python", "pandas", "Linux", "Ubuntu", "VMware", "Git", "Kali Linux", "Wazuh", "MITRE ATT&CK"],
+  "harga-pangan": ["Python", "PostgreSQL", "dbt", "Linux", "Ubuntu", "Bash", "Docker", "Git", "GH Actions"],
+  homelab: ["PostgreSQL", "Linux", "Ubuntu", "Bash", "Ansible", "Vagrant", "VMware", "WireGuard", "Prometheus", "Grafana", "Git", "GH Actions", "Forgejo"],
+};
+
 export const skills: Record<string, Skill[]> = {
   "data": [
     { name: "Python", icon: "python", level: "daily" },

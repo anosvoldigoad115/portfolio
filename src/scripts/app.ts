@@ -3,6 +3,7 @@
 import type { ClientData } from "../data/client";
 import { decrypt, decryptHeadings, flash, shake, onKonami, consoleHello } from "./fx";
 import { initTrace } from "./trace";
+import { initTies } from "./ties";
 import type { SceneHandle } from "./scene";
 
 const D: ClientData = JSON.parse(document.getElementById("pf-data")?.textContent ?? "{}");
@@ -429,6 +430,7 @@ function clock() {
 buildThemeMenu();
 applyTheme(theme);
 initProjects();
+initTies();
 initTerminal();
 initPalette();
 initTrace(t, reduced);
