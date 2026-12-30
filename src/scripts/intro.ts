@@ -396,14 +396,15 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     const tx = new CanvasTexture(c); tx.colorSpace = SRGBColorSpace; tx.anisotropy = 4; return tx;
   })();
   const panelMat = new MeshStandardMaterial({ map: panelTex, roughness: 0.45, metalness: 0.35, emissive: 0xffffff, emissiveMap: panelTex, emissiveIntensity: 0.5 });
-  const makeRack = (x: number, z: number, rotY: number) => {
+  const ledShared = ledCol.map((c) => new MeshBasicMaterial({ color: c, toneMapped: false }));
+  const makeRack = (x: number, z: number, rotY: number, still = false) => {
     const rack = new Group();
     const rb = new Mesh(new BoxGeometry(0.6, 1.9, 0.6), metal); rb.position.y = 0.95; rb.castShadow = true; rack.add(rb);
     for (let u = 0; u < 9; u++) {
       const unit = new Mesh(new BoxGeometry(0.54, 0.13, 0.01), unitMat); unit.position.set(0, 0.35 + u * 0.17, 0.301); rack.add(unit);
       for (let k = 0; k < 4; k++) {
-        const led = new Mesh(new PlaneGeometry(0.016, 0.016), new MeshBasicMaterial({ color: ledCol[(u + k * 3 + (x > 0 ? 1 : 0)) % ledCol.length]!, toneMapped: false }));
-        led.position.set(0.17 + k * 0.03, 0.35 + u * 0.17, 0.311); rack.add(led); leds.push(led);
+        const led = new Mesh(new PlaneGeometry(0.016, 0.016), still ? ledShared[(u + k * 3 + (x > 0 ? 1 : 0)) % ledCol.length]! : new MeshBasicMaterial({ color: ledCol[(u + k * 3 + (x > 0 ? 1 : 0)) % ledCol.length]!, toneMapped: false }));
+        led.position.set(0.17 + k * 0.03, 0.35 + u * 0.17, 0.311); rack.add(led); if (!still) leds.push(led);
       }
     }
     const front = new Mesh(new PlaneGeometry(0.54, 1.53), panelMat); front.position.set(0, 1.03, 0.3085); rack.add(front);
@@ -416,6 +417,10 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   // dua rak di tiap sisi, simetris, menghadap sedikit ke tengah
   makeRack(-2.3, -0.6, 0.38); makeRack(-1.9, -1.45, 0.3);
   makeRack(2.3, -0.6, -0.38); makeRack(1.9, -1.45, -0.3);
+  // sisi luar: barisan rak berlanjut ke arah kamera seperti lorong pusat data. LED-nya diam & digabung, jadi hampir tanpa draw call tambahan
+  if (!mobile) {
+    for (const sx of [-1, 1]) { makeRack(sx * 2.85, 0.1, -sx * 0.62, true); makeRack(sx * 3.2, 0.78, -sx * 0.8, true); }
+  }
 
 
   // PC tower di lantai kanan meja: kaca samping menghadap kamera, kipas RGB + GPU terlihat
@@ -468,6 +473,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     for (let k = 0; k < 4; k++) { const x0 = -2.2 + k * 1.1; cable([[x0, 2.6, -1.0], [x0 + 0.55, 2.38 - (k % 2) * 0.06, -1.02], [x0 + 1.1, 2.6, -1.0]], cols[(k * 2 + 1) % cols.length]!, 0.008); }
   }
 
+  const wallMats: (MeshStandardMaterial | MeshBasicMaterial)[] = []; // papan & jendela: ikut gelap saat lampu belum menyala
   // 1: dinding investigasi (papan gabus, kertas, foto, catatan, benang merah) — isi dari lab sendiri
   {
     const bc = document.createElement("canvas"); bc.width = 1024; bc.height = 620; const b = bc.getContext("2d")!;
@@ -518,7 +524,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
         btex.needsUpdate = true;
       };
       img.src = "/me.jpg"; }
-    const board = new Mesh(new PlaneGeometry(1.5, 0.91), new MeshStandardMaterial({ map: btex, roughness: 0.95, emissive: 0xffffff, emissiveMap: btex, emissiveIntensity: 0.16 }));
+    const board = new Mesh(new PlaneGeometry(1.5, 0.91), new MeshStandardMaterial({ map: btex, roughness: 0.95, emissive: 0xffffff, emissiveMap: btex, emissiveIntensity: 0.16 })); wallMats.push(board.material);
     board.position.set(0.3, 2.08, -1.55); scene.add(board);
   }
 
@@ -533,7 +539,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     for (let y = 0; y < 560; y += 28) { w.fillStyle = "rgba(10,10,13,.9)"; w.fillRect(0, y, 512, 19); w.fillStyle = "rgba(160,170,190,.12)"; w.fillRect(0, y + 17, 512, 2); }
     w.fillStyle = "rgba(10,10,13,.95)"; w.fillRect(250, 0, 3, 560);
     const wtex = new CanvasTexture(wc); wtex.colorSpace = SRGBColorSpace;
-    const win = new Mesh(new PlaneGeometry(0.86, 0.94), new MeshBasicMaterial({ map: wtex, toneMapped: false }));
+    const win = new Mesh(new PlaneGeometry(0.86, 0.94), new MeshBasicMaterial({ map: wtex, toneMapped: false })); wallMats.push(win.material);
     win.position.set(-0.95, 2.1, -1.6); scene.add(win);
     const wf = new Mesh(new BoxGeometry(0.94, 1.02, 0.03), dark); wf.position.set(-0.95, 2.1, -1.625); scene.add(wf);
     const sill = new Mesh(new BoxGeometry(1.0, 0.03, 0.1), dark); sill.position.set(-0.95, 1.6, -1.57); scene.add(sill);
@@ -695,7 +701,25 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const edge = new Vector3();
   let tapSide = 0; const tapAt = [-1, -1];
   let fpsT = 0, fpsN = 0, degraded = false, focusIdx = -1, focusAmt = 0; const focusPt = new Vector3(); const lookNow = new Vector3();
+  // ruangan menyala bertahap: lampu gantung berkedip, rak & LED, lalu monitor kiri, kanan, tengah (sekitar 2 detik)
+  const PW = { lamp: 0.25, rack: 0.75, mon: [1.2, 1.9, 1.5] as const, end: 2.6 };
+  let pw = 0, powered = false;
+  const base = [stripMat, fanMat, padEdge, ...ledShared, leg.material, caps.material].map((m) => ({ m, c: m.color.clone() }));
+  const up = (a: number, d: number) => { const u = Math.min(1, Math.max(0, (pw - a) / d)); return u * u * (3 - 2 * u); };
+  const flick = (a: number) => (pw < a ? 0 : pw < a + 0.07 ? 0.8 : pw < a + 0.16 ? 0.08 : pw < a + 0.22 ? 0.6 : pw < a + 0.32 ? 0.15 : 1);
+  const power = (real: number) => {
+    pw += Math.min(0.25, real) * (zoom ? 6 : 1);
+    const k = up(PW.rack, 0.5), m = PW.mon.map((a) => flick(a) * (0.6 + 0.4 * up(a, 0.5))), avg = (m[0]! + m[1]! + m[2]!) / 3;
+    base.forEach((b, n) => b.m.color.copy(b.c).multiplyScalar(n < base.length - 2 && n !== 2 ? k : m[1]!));
+    panelMat.emissiveIntensity = 0.06 + 0.44 * k; rim.intensity = 7 * k;
+    leds.forEach((l) => { if (pw < PW.rack + 0.4) l.visible = false; });
+    glassMats.forEach((g, n) => g.color.setScalar(m[n]!));
+    glow.intensity *= m[1]!; beam.intensity = 6 * avg; deskMat.opacity = 0.85 * avg; reflMat.opacity = 0.85 * avg; under.visible = m[1]! > 0.5;
+    const l = flick(PW.lamp); wallMats.forEach((w, n) => { w.color.setScalar(n ? 0.45 + 0.55 * l : 0.12 + 0.88 * l); if (!n) (w as MeshStandardMaterial).emissiveIntensity = 0.02 + 0.14 * l; }); floorLight.intensity *= l; lampMat.color.setScalar(0.05 + 0.95 * l); lampGlowMat.opacity *= l; coneMat.opacity *= l;
+    if (pw > PW.end) powered = true;
+  };
   const loop = (now: number) => {
+    const real = (now - last) / 1000;
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; acc += dt;
     if (acc > 0.05) { acc = 0; edge.set(0, 0.79, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); let side = -1; screens.forEach((s, k) => { const typed = s.step(); if (typed && k === 1) { tapSide ^= 1; tapAt[tapSide] = t; side = tapSide; } }); stepKeys(t, side); }
     glow.intensity = 3.4 + Math.sin(t * 9) * 0.08 + Math.random() * 0.06;
@@ -730,6 +754,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
       camera.lookAt(lookNow);
     }
     if (!degraded && t > 0.5) { fpsT += dt; fpsN++; if (fpsT > 2) { if (fpsN / fpsT < 40) { degraded = true; dpr = 1; renderer.setPixelRatio(1); resize(); renderer.shadowMap.enabled = false; scene.traverse((o) => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && "needsUpdate" in m) m.needsUpdate = true; }); } else degraded = true; } }
+    if (!powered) power(real);
     renderer.render(scene, camera);
     raf = requestAnimationFrame(loop);
   };
