@@ -1,6 +1,7 @@
 ---
 import { type Lang, useT, L, localePath } from "../i18n/ui";
 import DocHead from "./DocHead.astro";
+import CaseArt from "./CaseArt.astro";
 import { projects } from "../data/content";
 interface Props { lang: Lang }
 const { lang } = Astro.props;
@@ -22,14 +23,19 @@ const preview: Record<string, string[]> = {
   <div class="projects" id="project-list">
     {projects.map((p, i) => (
       <article class="proj reveal" data-kind={p.kind} id={`p-${p.id}`}>
-        <div class="proj-head"><span><span class="kind">{p.kind}</span> / {String(i + 1).padStart(2, "0")}</span><span>{p.year}</span></div>
+        <div class="cf-tab"><b>case {String(i + 1).padStart(3, "0")}</b><span class="kind">{p.kind}</span></div>
+        <div class="cf-art" aria-hidden="true">
+          <CaseArt id={p.id} />
+          <span class="cf-stamp">case open</span>
+          {preview[p.id] && <pre class="proj-term" aria-hidden="true">{preview[p.id]!.map((l, k) => <span class:list={["l", { cmd: l.startsWith("$") }]} style={`--k:${k}`}>{l}</span>)}</pre>}
+        </div>
+        <div class="cf-meta"><span>ref. LAB-0001/{String(i + 1).padStart(2, "0")}</span><span>{p.year}</span></div>
         <h3>{L(p.title, lang)}</h3>
         <p>{L(p.summary, lang)}</p>
         <dl class="metrics">
           {p.metrics.map(([k, v]) => <div><dt>{L(k, lang)}</dt><dd class:list={{ na: v == null }}>{v == null ? t("na") : L(v, lang)}</dd></div>)}
         </dl>
         <div class="tags">{p.stack.map((s) => <span>{s}</span>)}</div>
-        {preview[p.id] && <pre class="proj-term" aria-hidden="true">{preview[p.id]!.map((l, k) => <span class:list={["l", { cmd: l.startsWith("$") }]} style={`--k:${k}`}>{l}</span>)}</pre>}
         <div class="proj-links">
           {p.repo ? <a href={p.repo} target="_blank" rel="noopener">{t("source")} ↗</a> : <span class="off">{t("source_soon")}</span>}
           {p.demo && <a href={p.demo} target="_blank" rel="noopener">demo ↗</a>}

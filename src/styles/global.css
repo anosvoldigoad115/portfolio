@@ -982,3 +982,36 @@ button.skill { width: 100%; font-family: inherit; line-height: inherit; color: i
 }
 @media print { .about-body { background: none; box-shadow: none; padding: 0; margin: 0; } .sheet-head { display: none; } }
 @media (max-width: 480px) { .sheet-head { font-size: 10px; letter-spacing: .06em; white-space: nowrap; } }
+
+/* ---------- projects: map berkas kasus ---------- */
+.projects { gap: 46px 28px; padding-top: 30px; }
+:root .proj.proj { --cf: color-mix(in srgb, var(--bg-2) 90%, var(--acc)); --edge: color-mix(in srgb, var(--line) 78%, var(--acc)); overflow: visible; padding: 14px 18px 18px; border: 1px solid var(--edge); border-radius: 0 6px 6px 6px; background: linear-gradient(var(--cf), var(--bg) 85%); box-shadow: 9px -7px 0 -1px var(--bg), 9px -7px 0 0 var(--edge), 0 18px 40px rgba(0, 0, 0, .4); }
+.proj::before { display: none; }
+.proj::after { border-radius: inherit; }
+.proj h3 { margin-top: 2px; }
+.cf-tab { position: absolute; left: -1px; top: -27px; height: 27px; padding: 0 34px 0 16px; display: flex; gap: 12px; align-items: center; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; background: color-mix(in srgb, var(--cf) 88%, var(--fg)); clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 100%, 0 100%); }
+.cf-tab .kind { color: var(--acc-t); }
+.cf-art { position: relative; height: 150px; overflow: hidden; border: 1px solid var(--edge); background: color-mix(in srgb, var(--bg) 92%, #000); }
+.cf-art svg { display: block; width: 100%; height: 100%; }
+.art * { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.art .l { stroke: var(--fg); stroke-opacity: .17; } .art .l2 { stroke: var(--fg); stroke-opacity: .35; } .art .s { stroke: var(--fg); stroke-opacity: .42; }
+.art .a { stroke: var(--acc); stroke-width: 1.5; } .art .af { fill: var(--acc); } .art .f { fill: var(--fg); fill-opacity: .6; }
+.art .f2 { stroke: rgba(var(--acc-rgb), .18); stroke-width: 18; } .art .sweep { fill: rgba(var(--acc-rgb), .16); }
+.art .t { fill: var(--dim); font: 10px "JetBrains Mono", monospace; letter-spacing: .05em; }
+.cf-stamp { position: absolute; right: 14px; bottom: 12px; padding: 2px 9px; border: 2px solid var(--acc); outline: 1px solid var(--acc); outline-offset: 2px; color: var(--acc-t); font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; transform: rotate(-7deg); background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.cf-meta { display: flex; justify-content: space-between; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+.cf-art .proj-term { inset: 0; min-height: 0; padding: 12px 16px; border-top: 0; transform: translateY(101%); }
+@media (max-width: 600px) { .projects { gap: 42px 0; padding-right: 9px; } .cf-art { height: 132px; } }
+
+/* ---------- penutup: ruangan yang sama, kursinya kosong. Gambar baru diunduh saat bagian ini terlihat ---------- */
+.end-scene { position: relative; aspect-ratio: 16 / 7; margin: 34px 0 0; background: center / cover no-repeat; -webkit-mask: linear-gradient(transparent, #000 16%, #000 78%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 16%, #000 78%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-composite: intersect; }
+.end-scene.in { background-image: url("/scene/end-signal.webp"); }
+:root[data-theme="midnight"] .end-scene.in { background-image: url("/scene/end-midnight.webp"); }
+:root[data-theme="amber"] .end-scene.in { background-image: url("/scene/end-amber.webp"); }
+:root[data-theme="green"] .end-scene.in { background-image: url("/scene/end-green.webp"); }
+:root[data-theme="ice"] .end-scene.in { background-image: url("/scene/end-ice.webp"); }
+:root[data-theme="paper"] .end-scene { -webkit-mask: none; mask: none; border: 10px solid #fbf8f0; box-shadow: 0 10px 26px rgba(60, 40, 10, .24); }
+.contact .contact-quote { position: relative; justify-content: center; margin-top: -64px; border: 0; }
+:root[data-theme="paper"] .contact .contact-quote { margin-top: 10px; }
+@media (max-width: 600px) { .end-scene { aspect-ratio: 16 / 10; margin-inline: calc(var(--gut) * -1); } .contact .contact-quote { margin-top: -44px; text-align: center; } }
+@media print { .cf-art, .end-scene { display: none; } }
