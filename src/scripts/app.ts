@@ -493,7 +493,11 @@ void gitlog();
       g.animate([{ ...px(from), opacity: 0 }, { ...px(from), opacity: 1, offset: 0.2, easing: "cubic-bezier(.6,0,.2,1)" }, { ...px(to), opacity: 1 }], opt).finished.then(done, done);
       return true;
     };
+    let closed = false;
+    // suara baru boleh mulai setelah lampu dan semua monitor menyala
+    let isLit = false, setLit = () => {}; const lit = new Promise<void>((ok) => { setLit = () => { isLit = true; ok(); }; });
     const close = (rect?: { left: number; top: number; width: number; height: number }) => {
+      closed = true;
       try { sessionStorage.setItem("pf:intro", "1"); if (txStarted) localStorage.setItem("pf:intro-full", "1"); } catch { /* */ }
       // mendarat di beranda: biarkan suara menyelesaikan "Look around.", hanya subtitle & gelombang yang berhenti. Esc: suara memudar
       if (rect && audio && !audio.paused) { running = false; cancelAnimationFrame(raf); ov.classList.remove("tx"); audio = null; } else stopTx();
@@ -577,7 +581,9 @@ void gitlog();
           analyser = ac.createAnalyser(); analyser.fftSize = 1024; src.connect(analyser); analyser.connect(ac.destination); void ac.resume();
         } catch { analyser = null; }
       }
-      return a.play().then(() => { audio = a; a.addEventListener("ended", onEnded); return true; }).catch(() => false);
+      // diklik saat ruangan masih gelap: "buka kunci" suara di dalam klik ini (syarat Safari), lalu tunggu monitor menyala
+      if (!isLit) { a.muted = true; a.play().catch(() => { /* dijeda tepat di bawah */ }); a.pause(); }
+      return lit.then(() => { if (closed || entering) throw 0; a.muted = false; a.currentTime = at; return a.play(); }).then(() => { audio = a; a.addEventListener("ended", onEnded); return true; }).catch(() => false);
     };
     const run = () => { running = true; cue = -1; ov.classList.add("tx"); cancelAnimationFrame(raf); subLoop(); };
     // Klik pertama = mulai transmisi (suara + subtitle bersamaan), lalu masuk sendiri saat "Access granted".
@@ -587,13 +593,14 @@ void gitlog();
     const begin = (silentFallback: boolean) => {
       if (txStarted || entering) return;
       txStarted = true;
+      if (!isLit) setBtn("[ powering on... ]", true);
       void playFrom(0, silentFallback).then((ok) => {
-        if (entering) return;
+        if (entering || closed) return;
         if (!ok) { if (!silentFallback) { txStarted = false; return; } silentT0 = performance.now(); }
         setBtn("[ receiving transmission ]", true); run();
       });
     };
-    if (!returning) begin(false);
+    if (!returning) void lit.then(() => { if (!closed) begin(false); });
     // selama transmisi: klik = jeda, klik lagi = lanjut (subtitle & "Access granted" ikut berhenti)
     let paused = false, pausedAt = 0;
     const togglePause = () => {
@@ -616,8 +623,9 @@ void gitlog();
     $<HTMLButtonElement>("#intro-enter")?.focus();
     import("./intro")
       .then(({ startIntro }) => {
+        if (closed) return;
         const acc = getComputedStyle(root).getPropertyValue("--acc").trim() || "#e5232d";
-        ctl = startIntro(cv, { accent: acc, onDone: close });
+        ctl = startIntro(cv, { accent: acc, onDone: close, onLit: () => setLit() });
         if (returning) { ov.classList.add("short"); setTimeout(() => enter(), 450); }
         const st = $("#intro-status"); if (st) st.innerHTML = "&gt; connection established. welcome, visitor";
       })

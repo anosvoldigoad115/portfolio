@@ -24,7 +24,12 @@ function glowTex(rgb: string) {
 
 /** Kotak monitor tengah di layar saat zoom selesai (px); dipakai app.ts untuk mendaratkannya di terminal beranda. */
 export interface LandRect { left: number; top: number; width: number; height: number }
-export interface IntroOpts { accent: string; onDone: (land?: LandRect) => void }
+export interface IntroOpts {
+  accent: string;
+  onDone: (land?: LandRect) => void;
+  /** lampu dan ketiga monitor sudah menyala */
+  onLit?: () => void;
+}
 
 // isi terminal: perintah & output Linux sungguhan dari lab Putu sendiri (bukan salinan layar film/serial)
 const FEEDS: { title: string; lines: string[] }[] = [
@@ -138,7 +143,7 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
   };
 }
 
-export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroOpts) {
+export function startIntro(canvas: HTMLCanvasElement, { accent, onDone, onLit }: IntroOpts) {
   const mobile = matchMedia("(max-width: 700px)").matches;
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: !mobile, powerPreference: "high-performance" });
   let dpr = Math.min(devicePixelRatio, mobile ? 1.25 : 1.5); renderer.setPixelRatio(dpr);
@@ -715,7 +720,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   let fpsT = 0, fpsN = 0, degraded = false, focusIdx = -1, focusAmt = 0; const focusPt = new Vector3(); const lookNow = new Vector3();
   // ruangan menyala bertahap: lampu gantung berkedip, rak & LED, lalu monitor kiri, kanan, tengah (sekitar 2 detik)
   const PW = { lamp: 0.25, rack: 0.75, mon: [1.2, 1.9, 1.5] as const, end: 2.6 };
-  let pw = 0, powered = false;
+  let pw = 0, powered = false, lit = false;
   const base = [stripMat, fanMat, padEdge, ...ledShared, leg.material, caps.material].map((m) => ({ m, c: m.color.clone() }));
   const up = (a: number, d: number) => { const u = Math.min(1, Math.max(0, (pw - a) / d)); return u * u * (3 - 2 * u); };
   const flick = (a: number) => (pw < a ? 0 : pw < a + 0.07 ? 0.8 : pw < a + 0.16 ? 0.08 : pw < a + 0.22 ? 0.6 : pw < a + 0.32 ? 0.15 : 1);
@@ -728,6 +733,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
     glassMats.forEach((g, n) => g.color.setScalar(m[n]!));
     glow.intensity *= m[1]!; beam.intensity = 6 * avg; deskMat.opacity = 0.85 * avg; reflMat.opacity = 0.85 * avg; under.visible = m[1]! > 0.5;
     const l = flick(PW.lamp); wallMats.forEach((w, n) => { w.color.setScalar(n ? 0.45 + 0.55 * l : 0.12 + 0.88 * l); if (!n) (w as MeshStandardMaterial).emissiveIntensity = 0.02 + 0.14 * l; }); floorLight.intensity *= l; lampMat.color.setScalar(0.05 + 0.95 * l); lampGlowMat.opacity *= l; coneMat.opacity *= l;
+    if (!lit && pw > Math.max(...PW.mon) + 0.45) { lit = true; onLit?.(); }
     if (pw > PW.end) powered = true;
   };
   const loop = (now: number) => {
