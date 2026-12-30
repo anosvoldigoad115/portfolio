@@ -80,7 +80,11 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
   const g = c.getContext("2d")!; g.scale(1.5, 1.5);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
-  let shown = lines.length - 2, chars = 0, wait = 0, lastBlink = -1, wave: Uint8Array | null = null;
+  let shown = 0, chars = 0, wait = 0, lastBlink = -1, wave: Uint8Array | null = null;
+  // baris berawalan prompt = perintah (diketik huruf demi huruf), selain itu = output (muncul sebaris utuh)
+  const promptLen = (t = "") => (t.match(/^\S+@\S+?:[^$#]*[$#] ?/) ?? [""])[0].length;
+  const begin = (i: number) => { shown = i; chars = promptLen(lines[i]); wait = chars ? 6 : 2 + ((Math.random() * 7) | 0); };
+  begin(0);
   const draw = () => {
     g.fillStyle = "#020302"; g.fillRect(0, 0, 820, 320);
     g.fillStyle = "#1b1b1b"; g.fillRect(0, 0, 820, 30);
@@ -95,7 +99,9 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
       if (pm) { g.fillStyle = "#4ee06e"; g.fillText(pm[1]!, 14, y); const w = g.measureText(pm[1]!).width; g.fillStyle = "#f4f4f4"; g.fillText(pm[2]!, 14 + w, y); }
       else { g.fillStyle = /DROP|level":1[0-9]|ERROR=[1-9]/.test(t) ? "#ff5a5f" : /PASS|OK created| open |^\[\+\]/.test(t) ? "#b9f5c4" : /^\[i\]/.test(t) ? "#ff8a8f" : "#c8c8c8"; g.fillText(t, 14, y); }
     }
-    if (shown >= lines.length - 1 && Math.floor(performance.now() / 500) % 2) { const last = lines[lines.length - 1]!; g.fillStyle = "#f4f4f4"; g.fillRect(14 + g.measureText(last).width, 58 + (lines.length - 1) * 30 - 17, 11, 21); }
+    if (shown < lines.length - 1 || Math.floor(performance.now() / 500) % 2) { // kursor: diam saat mengetik, berkedip saat menunggu
+      const i = Math.min(shown, lines.length - 1); g.fillStyle = "#f4f4f4"; g.fillRect(14 + g.measureText(lines[i]!.slice(0, chars)).width, 58 + i * 30 - 17, 11, 21);
+    }
     if (wave) { // gelombang suara transmisi (data asli dari audio yang diputar)
       const X = 560, Y = 44, BW = 246, BH = 104;
       g.fillStyle = "rgba(2,3,2,.92)"; g.fillRect(X, Y, BW, BH); g.strokeStyle = "rgba(229,35,45,.55)"; g.lineWidth = 1; g.strokeRect(X + 0.5, Y + 0.5, BW - 1, BH - 1);
@@ -112,16 +118,22 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
   return {
     tex,
     /** ganti isi layar lalu ketik dari awal (dipakai saat kamera masuk) */
-    take(next: string[]) { lines = next; shown = 0; chars = 0; wait = 0; draw(); },
+    take(next: string[]) { lines = next; begin(0); wait = 0; draw(); },
     /** tampilkan semua baris sekarang juga (perangkat lambat belum sempat selesai mengetik) */
     flush() { shown = lines.length - 1; chars = lines[shown]!.length; draw(); },
     setWave(d: Uint8Array | null) { if (!d && !wave) return; wave = d; if (!d) draw(); },
     step(): boolean {
       if (wave) { draw(); }
-      if (shown >= lines.length - 1) { const blink = Math.floor(performance.now() / 500) % 2; if (blink !== lastBlink) { lastBlink = blink; draw(); } if (++wait < 60) return false; wait = 0; shown = 0; chars = 0; }
-      chars += 3;
-      if (chars >= (lines[shown]?.length ?? 0)) { shown++; chars = 0; }
-      draw(); return true;
+      if (shown >= lines.length - 1) { // selesai: kursor berkedip sekitar 5 detik, lalu mulai lagi dari layar kosong
+        const blink = Math.floor(performance.now() / 500) % 2; if (blink !== lastBlink) { lastBlink = blink; draw(); }
+        if (++wait >= 100) { begin(0); draw(); }
+        return false;
+      }
+      if (wait > 0) { wait--; return false; }
+      const line = lines[shown]!, cmd = promptLen(line) > 0;
+      chars = cmd ? chars + 1 + ((Math.random() * 2) | 0) : line.length;
+      if (chars >= line.length) { begin(shown + 1); if (shown >= lines.length - 1) { chars = lines[shown]!.length; wait = 0; } }
+      draw(); return cmd;
     },
   };
 }
@@ -721,7 +733,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
   const loop = (now: number) => {
     const real = (now - last) / 1000;
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; acc += dt;
-    if (acc > 0.05) { acc = 0; edge.set(0, 0.79, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); let side = -1; screens.forEach((s, k) => { const typed = s.step(); if (typed && k === 1) { tapSide ^= 1; tapAt[tapSide] = t; side = tapSide; } }); stepKeys(t, side); }
+    if (acc > 0.05) { acc = 0; edge.set(0, 0.79, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); let side = -1; screens.forEach((s, k) => { if (!powered && pw < PW.mon[k]! + 0.4) return; const typed = s.step(); if (typed && side < 0) { tapSide ^= 1; tapAt[tapSide] = t; side = tapSide; } }); stepKeys(t, side); }
     glow.intensity = 3.4 + Math.sin(t * 9) * 0.08 + Math.random() * 0.06;
     dust.rotation.y = t * 0.02; dust.position.y = Math.sin(t * 0.3) * 0.03;
     hood.rotation.z = Math.sin(t * 0.6) * 0.015;
