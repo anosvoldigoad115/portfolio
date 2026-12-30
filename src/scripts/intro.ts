@@ -679,8 +679,8 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
 
   let raf = 0, last = performance.now(), acc = 0, t = 0;
   let zoom: { t0: number; from: Vector3; fov0: number } | null = null;
-  // jalur masuk: naik sedikit, lewat di atas bahu kanan, lalu tepat di depan monitor tengah
-  const wayA = new Vector3(0.85, 1.85, 1.5), wayB = new Vector3(0.62, 1.62, 0.4), target = new Vector3(0, 1.28, 0.17);
+  // jalur masuk: lurus di tengah, naik melewati atas kepala, lalu turun tepat ke depan monitor tengah
+  const wayA = new Vector3(0, 2.15, 1.5), wayB = new Vector3(0, 2.14, 0.5), target = new Vector3(0, 1.28, 0.17);
   const bez = (out: Vector3, a: Vector3, u: number) => {
     const w = 1 - u; return out.set(0, 0, 0).addScaledVector(a, w * w * w).addScaledVector(wayA, 3 * w * w * u).addScaledVector(wayB, 3 * w * u * u).addScaledVector(target, u * u * u);
   };
@@ -717,8 +717,8 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone }: IntroO
       const k = Math.min(1, (now - zoom.t0) / 2200), e = ease(k);
       bez(camera.position, zoom.from, e);
       camera.fov = zoom.fov0 + (50 - zoom.fov0) * e; camera.updateProjectionMatrix();
-      const dip = Math.exp(-Math.pow((e - 0.5) / 0.2, 2)); // di tengah jalan pandangan turun sebentar ke keyboard
-      camera.lookAt(look.x, look.y + (1.28 - look.y) * Math.min(1, e * 1.5) - 0.3 * dip, look.z + 0.25 * dip);
+      const dip = Math.exp(-Math.pow((e - 0.62) / 0.17, 2)); // di tengah jalan pandangan turun sebentar ke keyboard
+      camera.lookAt(look.x, look.y + (1.28 - look.y) * Math.min(1, e * 1.5) - 0.36 * dip, look.z + 0.3 * dip);
       if (k >= 1) { screens[1]!.flush(); renderer.render(scene, camera); finish(landRect()); return; }
     } else {
       // sorot monitor yang sedang disebut suara: monitor lain meredup, kamera bergeser pelan ke arahnya
