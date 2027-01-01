@@ -127,6 +127,8 @@ const hist: string[] = [];
 let hIdx = 0;
 let isRoot = false;
 let tailing = false;
+let irc: { handle: (s: string) => void; quit: () => void } | null = null;
+let ircTab: string[] = [];
 const who = () => (isRoot ? "root" : D.profile.handle);
 const sym = () => (isRoot ? "#" : "$");
 const print = (html: string, cls = "out") => { if (!body) return; body.insertAdjacentHTML("beforeend", `<p class="${cls}">${html}</p>`); body.scrollTop = body.scrollHeight; };
@@ -140,7 +142,7 @@ const goto = (id: string) => {
 type Cmd = { d?: string; hidden?: boolean; f: (a: string[]) => void | Promise<void> };
 const COMMANDS: Record<string, Cmd> = {
   help: { d: "c_help", f: (a) => {
-    if (a[0] === "-a") return print(Object.keys(COMMANDS).filter((k) => COMMANDS[k]!.hidden && !["whisper", "stats"].includes(k)).map((k) => `<span class="hi">${k}</span>`).join("  ") + `\n<span class="dim">try: tail -f /var/log/career · grep python · git log · neofetch</span>`);
+    if (a[0] === "-a") return print(Object.keys(COMMANDS).filter((k) => COMMANDS[k]!.hidden && !["whisper", "stats"].includes(k)).map((k) => `<span class="hi">${k}</span>`).join("  ") + `\n<span class="dim">try: tail -f /var/log/career · grep python · git log · neofetch · irssi</span>`);
     print(Object.entries(COMMANDS).filter(([, c]) => !c.hidden).map(([k, c]) => `<span class="hi">${k.padEnd(10)}</span>${esc(t(c.d ?? ""))}`).join("\n"));
     print(t("tip"));
     print(`<span class="dim">more hidden commands:</span> <span class="hi">help -a</span>`);
@@ -250,9 +252,15 @@ const COMMANDS: Record<string, Cmd> = {
   vim: { hidden: true, f: () => print("you are now stuck in vim. just kidding. <span class=\"hi\">:q!</span>") },
   rm: { hidden: true, f: () => print("rm: refusing to remove portfolio: Operation not permitted", "err") },
   curl: { hidden: true, f: () => print("curl: outbound requests disabled in this sandbox (CSP connect-src). privacy first.", "err") },
+  irssi: { hidden: true, f: async () => {
+    const { startIrc, IRC_TAB } = await import("./irc");
+    if (irc) return;
+    ircTab = IRC_TAB;
+    irc = startIrc({ D, esc, openCv, onQuit: () => { irc = null; print("irssi: connection closed", "okc"); } });
+  } },
   sl: { hidden: true, f: () => print("      ====        ________\n  _D _|  |_______/        \\__I_I_____\n   |(_)---  |   H\\________/ |   |\n   /     |  |   H  |  |     |   |\n  |      |  |   H  |__-----------------|\n  | ________|___H__/__|_____/[][]~\\_______|\n  |/ |   |-----------I_____I [][] []  D   |\n<span class=\"dim\">you meant ls.</span>") },
 };
-const ALIASES: Record<string, string> = { "?": "help", projects: "ls", proyek: "ls", ll: "ls", top: "ps", htop: "ps", ip: "ifconfig", vi: "vim", nano: "vim", ":q": "vim", ":q!": "vim", cls: "clear", language: "lang", bahasa: "lang" };
+const ALIASES: Record<string, string> = { "?": "help", irc: "irssi", bitchx: "irssi", bx: "irssi", weechat: "irssi", projects: "ls", proyek: "ls", ll: "ls", top: "ps", htop: "ps", ip: "ifconfig", vi: "vim", nano: "vim", ":q": "vim", ":q!": "vim", cls: "clear", language: "lang", bahasa: "lang" };
 
 function setRoot(on: boolean) {
   isRoot = on;
@@ -267,6 +275,7 @@ function setRoot(on: boolean) {
 }
 function run(line: string) {
   const raw = line.trim();
+  if (irc) { if (raw) { hist.push(raw); hIdx = hist.length; } return irc.handle(raw); }
   print(`<b>${esc(who())}@lab:~${sym()}</b> ${esc(raw)}`, "cmd");
   if (!raw) return;
   hist.push(raw); hIdx = hist.length;
@@ -280,6 +289,7 @@ function run(line: string) {
 function complete() {
   if (!input) return;
   const parts = input.value.split(/\s+/);
+  if (irc) { const h = parts.length === 1 && parts[0] ? ircTab.filter((k) => k.startsWith(parts[0]!)) : []; if (h.length === 1) input.value = h[0]! + " "; return; }
   const pools: Record<string, string[]> = {
     cat: D.projects.map((p) => p.id).concat("cv.pdf"), open: Object.keys(SECTIONS), theme: THEME_KEYS, lang: D.langs.map((l) => l.code),
   };
@@ -298,7 +308,7 @@ function initTerminal() {
     else if (e.key === "ArrowUp") { e.preventDefault(); if (hIdx > 0) input.value = hist[--hIdx] ?? ""; }
     else if (e.key === "ArrowDown") { e.preventDefault(); hIdx = Math.min(hist.length, hIdx + 1); input.value = hist[hIdx] ?? ""; }
     else if (e.key === "l" && e.ctrlKey) { e.preventDefault(); body.innerHTML = ""; }
-    else if (e.key === "c" && e.ctrlKey && input.selectionStart === input.selectionEnd && !getSelection()?.toString()) { e.preventDefault(); if (tailing) tailing = false; print("^C"); input.value = ""; }
+    else if (e.key === "c" && e.ctrlKey && input.selectionStart === input.selectionEnd && !getSelection()?.toString()) { e.preventDefault(); if (irc) { irc.quit(); input.value = ""; return; } if (tailing) tailing = false; print("^C"); input.value = ""; }
   });
   $("#term")?.addEventListener("click", (e) => { if (!(e.target as Element).closest("a") && !getSelection()?.toString()) input.focus({ preventScroll: true }); });
   $("#focus-term")?.addEventListener("click", () => { $("#term")?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" }); input.focus({ preventScroll: true }); });

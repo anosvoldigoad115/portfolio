@@ -79,12 +79,20 @@ function visitorLines(): string[] {
   ];
 }
 
-function screen({ title, lines }: { title: string; lines: string[] }, accent: string) {
+// boot singkat saat monitor baru menyala, lalu layar bersih dan terminal mulai dari nol
+const BOOT: string[][] = [
+  ["Linux version 6.8.0 (gcc 13.2.0) #1 SMP", "[  OK  ] Mounted /var/ossec", "[  OK  ] Reached target Network", "[  OK  ] Started sshd.service", "[  OK  ] Started wazuh-indexer.service", "[  OK  ] Started filebeat.service", "[  OK  ] Started wazuh-manager.service", "soc-lab login: root"],
+  ["Linux version 6.8.0 (gcc 13.2.0) #1 SMP", "[  OK  ] Mounted /home", "[  OK  ] Reached target Local File Systems", "[  OK  ] Started systemd-resolved.service", "[  OK  ] Started wg-quick@wg0.service", "[  OK  ] Started sshd.service", "[  OK  ] Reached target Multi-User System", "lab login: putu"],
+  ["Linux version 6.8.0 (gcc 13.2.0) #1 SMP", "[  OK  ] Mounted /srv/data", "[  OK  ] Reached target Network", "[  OK  ] Started docker.service", "[  OK  ] Started postgresql.service", "[  OK  ] Started metabase.service", "[  OK  ] Started harga-pangan.timer", "lab login: putu"],
+];
+
+function screen({ title, lines }: { title: string; lines: string[] }, accent: string, bootLines: string[] = []) {
   const c = document.createElement("canvas");
   c.width = 1230; c.height = 480;
   const g = c.getContext("2d")!; g.scale(1.5, 1.5);
   const tex = new CanvasTexture(c);
   tex.colorSpace = SRGBColorSpace;
+  let boot = bootLines.length ? 0 : -1; // >= 0: jumlah baris boot yang sudah tampil
   let shown = 0, chars = 0, wait = 0, lastBlink = -1, wave: Uint8Array | null = null;
   // baris berawalan prompt = perintah (diketik huruf demi huruf), selain itu = output (muncul sebaris utuh)
   const promptLen = (t = "") => (t.match(/^\S+@\S+?:[^$#]*[$#] ?/) ?? [""])[0].length;
@@ -97,6 +105,14 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
     g.fillStyle = "rgba(255,255,255,.035)";
     for (let y = 30; y < 320; y += 4) g.fillRect(0, y, 820, 0.5);
     g.font = "600 19px 'JetBrains Mono', monospace";
+    if (boot >= 0) {
+      bootLines.slice(0, boot).forEach((t, i) => {
+        const y = 58 + i * 30, ok = t.startsWith("[  OK  ]");
+        g.fillStyle = "#c8c8c8"; g.fillText(t, 14, y);
+        if (ok) { g.fillStyle = "#020302"; g.fillRect(14 + g.measureText("[").width, y - 16, g.measureText("  OK  ").width, 21); g.fillStyle = "#4ee06e"; g.fillText("  OK  ", 14 + g.measureText("[").width, y); }
+      });
+      tex.needsUpdate = true; return;
+    }
     for (let i = 0; i <= shown && i < lines.length; i++) {
       const t = i < shown ? lines[i]! : lines[i]!.slice(0, chars);
       const pm = t.match(/^(\S+@\S+?:[^$#]*[$#])(.*)$/);
@@ -123,11 +139,12 @@ function screen({ title, lines }: { title: string; lines: string[] }, accent: st
   return {
     tex,
     /** ganti isi layar lalu ketik dari awal (dipakai saat kamera masuk) */
-    take(next: string[]) { lines = next; begin(0); wait = 0; draw(); },
+    take(next: string[]) { boot = -1; lines = next; begin(0); wait = 0; draw(); },
     /** tampilkan semua baris sekarang juga (perangkat lambat belum sempat selesai mengetik) */
     flush() { shown = lines.length - 1; chars = lines[shown]!.length; draw(); },
     setWave(d: Uint8Array | null) { if (!d && !wave) return; wave = d; if (!d) draw(); },
     step(): boolean {
+      if (boot >= 0) { if (++boot > bootLines.length + 5) { boot = -1; begin(0); } draw(); return false; }
       if (wave) { draw(); }
       if (shown >= lines.length - 1) { // selesai: kursor berkedip sekitar 5 detik, lalu mulai lagi dari layar kosong
         const blink = Math.floor(performance.now() / 500) % 2; if (blink !== lastBlink) { lastBlink = blink; draw(); }
@@ -258,7 +275,7 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone, onLit }:
   for (const x of [-1.58, 1.58]) { const leg = new Mesh(new BoxGeometry(0.06, 0.76, 1.0), dark); leg.position.set(x, 0.38, -0.35); scene.add(leg); }
 
   // tiga monitor melengkung
-  const screens = FEEDS.map((f) => screen(f.lines.length ? f : { ...f, lines: visitorLines() }, accent));
+  const screens = FEEDS.map((f) => screen(f.lines.length ? f : { ...f, lines: visitorLines() }, accent, BOOT[FEEDS.indexOf(f)]));
   const aniso = renderer.capabilities.getMaxAnisotropy(); screens.forEach((sc) => { sc.tex.anisotropy = aniso; });
   const haloTex = glowTex("190,215,255");
   const mons = new Group();
@@ -413,15 +430,17 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone, onLit }:
     const tx = new CanvasTexture(c); tx.colorSpace = SRGBColorSpace; tx.anisotropy = 4; return tx;
   })();
   const panelMat = new MeshStandardMaterial({ map: panelTex, roughness: 0.45, metalness: 0.35, emissive: 0xffffff, emissiveMap: panelTex, emissiveIntensity: 0.5 });
-  const ledShared = ledCol.map((c) => new MeshBasicMaterial({ color: c, toneMapped: false }));
-  const makeRack = (x: number, z: number, rotY: number, still = false) => {
+  // semua LED rak dibagi ke 14 kelompok (hijau/kuning/aksen) yang berkedip sendiri-sendiri; tiap kelompok digabung jadi satu draw call
+  const ledGroups = [...Array<number>(8).fill(ledCol[0]!), ...Array<number>(3).fill(ledCol[3]!), ...Array<number>(3).fill(ledCol[4]!)].map((c) => ({ m: new MeshBasicMaterial({ color: c, toneMapped: false }), c: new Color(c), on: true }));
+  const ledPick = (i: number) => { const r = (Math.random() * 97) | 0; return ledGroups[i < 3 ? r % 8 : i === 3 ? 8 + (r % 3) : 11 + (r % 3)]!.m; };
+  const makeRack = (x: number, z: number, rotY: number) => {
     const rack = new Group();
     const rb = new Mesh(new BoxGeometry(0.6, 1.9, 0.6), metal); rb.position.y = 0.95; rb.castShadow = true; rack.add(rb);
     for (let u = 0; u < 9; u++) {
       const unit = new Mesh(new BoxGeometry(0.54, 0.13, 0.01), unitMat); unit.position.set(0, 0.35 + u * 0.17, 0.301); rack.add(unit);
       for (let k = 0; k < 4; k++) {
-        const led = new Mesh(new PlaneGeometry(0.016, 0.016), still ? ledShared[(u + k * 3 + (x > 0 ? 1 : 0)) % ledCol.length]! : new MeshBasicMaterial({ color: ledCol[(u + k * 3 + (x > 0 ? 1 : 0)) % ledCol.length]!, toneMapped: false }));
-        led.position.set(0.17 + k * 0.03, 0.35 + u * 0.17, 0.311); rack.add(led); if (!still) leds.push(led);
+        const led = new Mesh(new PlaneGeometry(0.016, 0.016), ledPick((u + k * 3 + (x > 0 ? 1 : 0)) % ledCol.length));
+        led.position.set(0.17 + k * 0.03, 0.35 + u * 0.17, 0.311); rack.add(led);
       }
     }
     const front = new Mesh(new PlaneGeometry(0.54, 1.53), panelMat); front.position.set(0, 1.03, 0.3085); rack.add(front);
@@ -434,9 +453,9 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone, onLit }:
   // dua rak di tiap sisi, simetris, menghadap sedikit ke tengah
   makeRack(-2.3, -0.6, 0.38); makeRack(-1.9, -1.45, 0.3);
   makeRack(2.3, -0.6, -0.38); makeRack(1.9, -1.45, -0.3);
-  // sisi luar: barisan rak berlanjut ke arah kamera seperti lorong pusat data. LED-nya diam & digabung, jadi hampir tanpa draw call tambahan
+  // sisi luar: barisan rak berlanjut ke arah kamera seperti lorong pusat data.
   if (!mobile) {
-    for (const sx of [-1, 1]) { makeRack(sx * 2.85, 0.1, -sx * 0.62, true); makeRack(sx * 3.2, 0.78, -sx * 0.8, true); }
+    for (const sx of [-1, 1]) { makeRack(sx * 2.85, 0.1, -sx * 0.62); makeRack(sx * 3.2, 0.78, -sx * 0.8); }
   }
 
 
@@ -462,9 +481,10 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone, onLit }:
   // kabel: banyak, beberapa warna (hitam, biru LAN, kuning, merah), dari rak menyusur lantai ke PC/UPS
   const cm = (c: number, e = 0) => new MeshStandardMaterial({ color: c, roughness: 0.4, metalness: 0.25, emissive: c, emissiveIntensity: e });
   const cols = [cm(0x26262c), cm(0x1e4fa8, 0.12), cm(0x26262c), cm(new Color(accent).getHex(), 0.18), cm(0xc9a227, 0.1), cm(0x26262c), cm(0x1e4fa8, 0.12), cm(0x3a3a42)];
+  const flows: CatmullRomCurve3[] = []; // jalur yang dilewati titik cahaya
   const cable = (pts: number[][], mat: MeshStandardMaterial, r = 0.011) => {
     const c = new CatmullRomCurve3(pts.map(([a, b, cz]) => new Vector3(a, b, cz)));
-    const m = new Mesh(new TubeGeometry(c, 28, r, 6), mat); m.receiveShadow = true; scene.add(m);
+    const m = new Mesh(new TubeGeometry(c, 28, r, 6), mat); m.receiveShadow = true; scene.add(m); if (r !== 0.009) flows.push(c); // kabel di balik meja tidak kelihatan
   };
   for (let k = 0; k < 8; k++) {
     const o = (k - 3.5) * 0.028, h = 0.25 + k * 0.07;
@@ -671,6 +691,28 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone, onLit }:
   const floorLight = new SpotLight(0x9fb0c8, 16, 10, 1.15, 0.75, 1.0); floorLight.position.set(0, 3.6, 1.6); floorLight.target.position.set(0, 0, 0.6); scene.add(floorLight, floorLight.target);
   const rim = new PointLight(new Color(accent), 7, 6, 1.3); rim.position.set(-1.3, 1.6, 1.3); scene.add(rim);
 
+  // data mengalir: beberapa titik cahaya sesekali berjalan di sepanjang kabel (satu draw call)
+  const PN = mobile ? 2 : 4, TAIL = 5, pulsePos = new Float32Array(PN * TAIL * 3).fill(-50);
+  const pulses = Array.from({ length: PN }, (_, k) => ({ c: flows[0]!, u: -0.3 - k * 0.5, v: 0.6 }));
+  const pulseGeo = new BufferGeometry(); pulseGeo.setAttribute("position", new BufferAttribute(pulsePos, 3));
+  pulseGeo.setAttribute("color", new BufferAttribute(new Float32Array(PN * TAIL * 3).map((_, i) => Math.pow(1 - Math.floor((i / 3) % TAIL) / TAIL, 1.6)), 3)); // ekor memudar
+  const pulseMat = new PointsMaterial({ size: 0.17, vertexColors: true, map: glowTex("255,214,206"), transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false });
+  const pulsePts = new Points(pulseGeo, pulseMat); pulsePts.frustumCulled = false; scene.add(pulsePts);
+  const pv = new Vector3(), pc = new Vector3();
+  const stepPulses = (dt: number) => {
+    pulses.forEach((p, k) => {
+      const was = p.u; p.u += dt * (p.u < 0 ? 0.3 : p.v);
+      if (p.u >= 1) p.u = -0.15 - Math.random() * 0.9; // jeda 0,5 sampai 3,5 detik
+      else if (was < 0 && p.u >= 0) { p.c = flows[(Math.random() * flows.length) | 0]!; p.v = 0.45 + Math.random() * 0.35; }
+      for (let j = 0; j < TAIL; j++) {
+        const u = p.u - j * 0.022;
+        if (u < 0) pv.set(0, -50, 0); else { p.c.getPoint(u, pv); pv.add(pc.copy(camera.position).sub(pv).setLength(0.05)); }
+        pulsePos.set([pv.x, pv.y, pv.z], (k * TAIL + j) * 3);
+      }
+    });
+    pulseGeo.attributes.position!.needsUpdate = true;
+  };
+
   // gabungkan semua mesh statis per material jadi satu (ratusan draw call -> belasan)
   {
     scene.updateMatrixWorld(true);
@@ -721,14 +763,16 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone, onLit }:
   // ruangan menyala bertahap: lampu gantung berkedip, rak & LED, lalu monitor kiri, kanan, tengah (sekitar 2 detik)
   const PW = { lamp: 0.25, rack: 0.75, mon: [1.2, 1.9, 1.5] as const, end: 2.6 };
   let pw = 0, powered = false, lit = false;
-  const base = [stripMat, fanMat, padEdge, ...ledShared, leg.material, caps.material].map((m) => ({ m, c: m.color.clone() }));
+  const base = [stripMat, fanMat, padEdge, leg.material, caps.material].map((m) => ({ m, c: m.color.clone() }));
   const up = (a: number, d: number) => { const u = Math.min(1, Math.max(0, (pw - a) / d)); return u * u * (3 - 2 * u); };
   const flick = (a: number) => (pw < a ? 0 : pw < a + 0.07 ? 0.8 : pw < a + 0.16 ? 0.08 : pw < a + 0.22 ? 0.6 : pw < a + 0.32 ? 0.15 : 1);
+  let rackK = 0; const paintLeds = () => ledGroups.forEach((g) => g.m.color.copy(g.c).multiplyScalar((g.on ? 1 : 0.07) * rackK));
+  paintLeds();
   const power = (real: number) => {
     pw += Math.min(0.25, real) * (zoom ? 6 : 1);
     const k = up(PW.rack, 0.5), m = PW.mon.map((a) => flick(a) * (0.6 + 0.4 * up(a, 0.5))), avg = (m[0]! + m[1]! + m[2]!) / 3;
     base.forEach((b, n) => b.m.color.copy(b.c).multiplyScalar(n < base.length - 2 && n !== 2 ? k : m[1]!));
-    panelMat.emissiveIntensity = 0.06 + 0.44 * k; rim.intensity = 7 * k;
+    rackK = k; panelMat.emissiveIntensity = 0.06 + 0.44 * k; rim.intensity = 7 * k;
     leds.forEach((l) => { if (pw < PW.rack + 0.4) l.visible = false; });
     glassMats.forEach((g, n) => g.color.setScalar(m[n]!));
     glow.intensity *= m[1]!; beam.intensity = 6 * avg; deskMat.opacity = 0.85 * avg; reflMat.opacity = 0.85 * avg; under.visible = m[1]! > 0.5;
@@ -739,7 +783,8 @@ export function startIntro(canvas: HTMLCanvasElement, { accent, onDone, onLit }:
   const loop = (now: number) => {
     const real = (now - last) / 1000;
     const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; acc += dt;
-    if (acc > 0.05) { acc = 0; edge.set(0, 0.79, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); let side = -1; screens.forEach((s, k) => { if (!powered && pw < PW.mon[k]! + 0.4) return; const typed = s.step(); if (typed && side < 0) { tapSide ^= 1; tapAt[tapSide] = t; side = tapSide; } }); stepKeys(t, side); }
+    if (acc > 0.05) { acc = 0; ledGroups.forEach((g) => { if (Math.random() < (g.on ? 0.1 : 0.28)) g.on = !g.on; }); paintLeds(); edge.set(0, 0.79, 0.2).project(camera); cutY = Math.round((1 - edge.y) / 2 * innerHeight); stepRain(); let side = -1; screens.forEach((s, k) => { if (!powered && pw < PW.mon[k]! + 0.4) return; const typed = s.step(); if (typed && side < 0) { tapSide ^= 1; tapAt[tapSide] = t; side = tapSide; } }); stepKeys(t, side); }
+    if (zoom) pulsePts.visible = false; else if (powered) stepPulses(dt);
     glow.intensity = 3.4 + Math.sin(t * 9) * 0.08 + Math.random() * 0.06;
     dust.rotation.y = t * 0.02; dust.position.y = Math.sin(t * 0.3) * 0.03;
     hood.rotation.z = Math.sin(t * 0.6) * 0.015;

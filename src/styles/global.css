@@ -1057,3 +1057,14 @@ html.theming .vt { view-transition-name: none !important; }
 .pop { animation: pop .5s; } @keyframes pop { from { background: rgba(var(--acc-rgb), .35); } }
 @media print { .cs-art, .cs-rail, .cs-nav { display: none !important; } }
 @media (min-width: 701px) and (max-width: 1099px) { .cs-art .cf-art { margin-top: 30px; } }
+
+/* ---------- irssi: terminal beranda jadi klien IRC gaya lama, warna ANSI di semua tema ---------- */
+.term.irc { background: #050507; border-color: #24408f; color: #c9c9c9; }
+.term.irc .term-bar { background: #0b0b10; color: #9a9aa6; border-color: #24408f; }
+.term.irc .term-body { color: #c9c9c9; scrollbar-color: #3a3a46 transparent; }
+main .term.irc.irc .term-body a[href] { color: #6fd3ff; text-decoration: underline; text-underline-offset: 3px; }
+.term.irc .ibanner { display: block; white-space: pre; line-height: 1.15; margin: 2px 0 6px; }
+.irc .ib { color: #6c8dff; } .irc .ic { color: #4fd8e0; } .irc .im { color: #ec7bf0; white-space: nowrap; } .irc .ig { color: #5fe07a; }
+.irc .iy { color: #f0d060; } .irc .ir { color: #ff6b6b; } .irc .iw { color: #fff; font-weight: 600; } .irc .id { color: #85858f; }
+.irc-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; padding: 3px 14px; background: #1c3aa8; color: #fff; font-size: 12px; }
+.term.irc .term-input { padding-top: 8px; } .term.irc .prompt { color: #fff; } .term.irc .term-input input { color: #fff; caret-color: #4fd8e0; }
