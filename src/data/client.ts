@@ -1,5 +1,5 @@
 // Data ringkas yang dikirim ke browser (terminal, palette). Dibuat saat build, per bahasa.
-import { profile, about, projects, skills, certs, motd, timeline } from "./content";
+import { profile, about, projects, skills, certs, motd, timeline, usedIn } from "./content";
 import { UI, L, localePath, LANGS, LANG_NAMES, type Lang } from "../i18n/ui";
 
 export function clientData(lang: Lang, path: string) {
@@ -14,6 +14,7 @@ export function clientData(lang: Lang, path: string) {
       url: localePath(lang, `/projects/${p.id}/`),
     })),
     skills: Object.fromEntries(Object.entries(skills).map(([g, l]) => [g, l.map((s) => ({ name: s.name, level: s.level }))])),
+    usedIn,
     certs: certs.length,
     langs: LANGS.map((l) => ({ code: l, name: LANG_NAMES[l], url: localePath(l, path) })),
     home: localePath(lang, "/"),

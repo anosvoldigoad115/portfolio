@@ -142,7 +142,7 @@ const goto = (id: string) => {
 type Cmd = { d?: string; hidden?: boolean; f: (a: string[]) => void | Promise<void> };
 const COMMANDS: Record<string, Cmd> = {
   help: { d: "c_help", f: (a) => {
-    if (a[0] === "-a") return print(Object.keys(COMMANDS).filter((k) => COMMANDS[k]!.hidden && !["whisper", "stats"].includes(k)).map((k) => `<span class="hi">${k}</span>`).join("  ") + `\n<span class="dim">try: tail -f /var/log/career · grep python · git log · neofetch · irssi</span>`);
+    if (a[0] === "-a") return print(Object.keys(COMMANDS).filter((k) => COMMANDS[k]!.hidden && !["whisper", "stats"].includes(k)).map((k) => `<span class="hi">${k}</span>`).join("  ") + `\n<span class="dim">try: tail -f /var/log/career · grep python · git log · neofetch · htop · irssi</span>`);
     print(Object.entries(COMMANDS).filter(([, c]) => !c.hidden).map(([k, c]) => `<span class="hi">${k.padEnd(10)}</span>${esc(t(c.d ?? ""))}`).join("\n"));
     print(t("tip"));
     print(`<span class="dim">more hidden commands:</span> <span class="hi">help -a</span>`);
@@ -252,6 +252,10 @@ const COMMANDS: Record<string, Cmd> = {
   vim: { hidden: true, f: () => print("you are now stuck in vim. just kidding. <span class=\"hi\">:q!</span>") },
   rm: { hidden: true, f: () => print("rm: refusing to remove portfolio: Operation not permitted", "err") },
   curl: { hidden: true, f: () => print("curl: outbound requests disabled in this sandbox (CSP connect-src). privacy first.", "err") },
+  htop: { hidden: true, f: async () => {
+    const { startHtop } = await import("./htop");
+    if (!$("#term .ht")) startHtop({ D, esc, onQuit: () => input?.focus({ preventScroll: true }) });
+  } },
   irssi: { hidden: true, f: async () => {
     const { startIrc, IRC_TAB } = await import("./irc");
     if (irc) return;
@@ -260,7 +264,7 @@ const COMMANDS: Record<string, Cmd> = {
   } },
   sl: { hidden: true, f: () => print("      ====        ________\n  _D _|  |_______/        \\__I_I_____\n   |(_)---  |   H\\________/ |   |\n   /     |  |   H  |  |     |   |\n  |      |  |   H  |__-----------------|\n  | ________|___H__/__|_____/[][]~\\_______|\n  |/ |   |-----------I_____I [][] []  D   |\n<span class=\"dim\">you meant ls.</span>") },
 };
-const ALIASES: Record<string, string> = { "?": "help", irc: "irssi", bitchx: "irssi", bx: "irssi", weechat: "irssi", projects: "ls", proyek: "ls", ll: "ls", top: "ps", htop: "ps", ip: "ifconfig", vi: "vim", nano: "vim", ":q": "vim", ":q!": "vim", cls: "clear", language: "lang", bahasa: "lang" };
+const ALIASES: Record<string, string> = { "?": "help", irc: "irssi", bitchx: "irssi", bx: "irssi", weechat: "irssi", projects: "ls", proyek: "ls", ll: "ls", top: "htop", ip: "ifconfig", vi: "vim", nano: "vim", ":q": "vim", ":q!": "vim", cls: "clear", language: "lang", bahasa: "lang" };
 
 function setRoot(on: boolean) {
   isRoot = on;
